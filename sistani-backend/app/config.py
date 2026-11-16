@@ -28,6 +28,17 @@ class Settings(BaseSettings):
     upload_dir: str = "uploads"
     maks_ukuran_foto_mb: int = 5
 
+    fonnte_token: str = ""
+    email_smtp_host: str = "smtp.gmail.com"
+    email_smtp_port: int = 465
+    email_smtp_user: str = ""
+    email_smtp_password: str = ""
+    email_from: str = ""
+
+    otp_berlaku_menit: int = 5
+    otp_jeda_detik: int = 60
+    otp_maks_percobaan: int = 5
+    otp_maks_per_jam: int = 5
 
 @lru_cache
 def get_settings() -> Settings:

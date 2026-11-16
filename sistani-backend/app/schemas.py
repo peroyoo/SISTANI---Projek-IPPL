@@ -3,21 +3,40 @@ from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
-
 from app.konstanta import SAYUR, TANAH
 
 
 # ---------- Akun ----------
-class RegisterIn(BaseModel):
-    nama: str = Field(min_length=2, max_length=100)
-    email: EmailStr
-    password: str = Field(min_length=8, max_length=72)
-
-
 class LoginIn(BaseModel):
+    """Login admin menggunakan email dan password."""
     email: str = Field(min_length=3, max_length=150)
     password: str
 
+class LoginPetaniIn(BaseModel):
+    """Login petani menggunakan email dan password."""
+    email: EmailStr
+    password: str
+
+
+class OtpMintaIn(BaseModel):
+    """Meminta OTP email untuk pendaftaran petani."""
+    email: EmailStr
+    tujuan: Literal["daftar"]
+    nama: str = Field(min_length=2, max_length=100)
+    password: str = Field(min_length=8, max_length=72)
+
+
+class OtpMintaOut(BaseModel):
+    pesan: str
+    email: str
+    berlaku_detik: int
+    jeda_kirim_detik: int
+
+
+class OtpVerifikasiIn(BaseModel):
+    email: EmailStr
+    tujuan: Literal["daftar"]
+    kode: str
 
 class TokenOut(BaseModel):
     access_token: str
@@ -31,21 +50,50 @@ class UserOut(BaseModel):
 
     id: int
     nama: str
-    email: str
+    email: str | None = None
+    nomor_wa: str | None = None
     role: str
     aktif: bool
     premium_aktif: bool
     premium_sampai: datetime | None = None
+    foto_profil: str | None = None
 
+
+class ProfilUbahIn(BaseModel):
+    nama: str = Field(min_length=2, max_length=100)
 
 class UbahPasswordIn(BaseModel):
-    password_lama: str
+    password_lama: str | None = None
     password_baru: str = Field(min_length=8, max_length=72)
 
 
+class OtpEmailMintaIn(BaseModel):
+    nama: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+
+
+class OtpEmailVerifikasiIn(BaseModel):
+    email: EmailStr
+    kode: str
+
+
+class OtpPasswordMintaIn(BaseModel):
+    password_lama: str = Field(min_length=1, max_length=72)
+
+
+class OtpPasswordVerifikasiIn(BaseModel):
+    password_baru: str = Field(min_length=8, max_length=72)
+    kode: str
+class LupaPasswordMintaIn(BaseModel):
+    email: EmailStr
+
+class LupaPasswordVerifikasiIn(BaseModel):
+    email: EmailStr
+    kode: str = Field(min_length=6, max_length=6)
+    password_baru: str = Field(min_length=8, max_length=72)
+
 class PesanOut(BaseModel):
     pesan: str
-
 
 # ---------- Kebun ----------
 def _normalisasi(nilai: str) -> str:
@@ -208,7 +256,7 @@ class DiagnosisOut(BaseModel):
 
 # ---------- Premium ----------
 class UpgradeIn(BaseModel):
-    metode: Literal["transfer_bank", "qris", "e_wallet"]
+    metode: Literal["transfer_bank", "e_wallet"]
     nomor_referensi: str = Field(
         min_length=4, max_length=100, description="Nomor referensi/bukti transfer (simulasi)"
     )
@@ -240,13 +288,13 @@ class StatusPremiumOut(BaseModel):
 class PetaniAdminOut(BaseModel):
     id: int
     nama: str
-    email: str
+    email: str | None = None
+    nomor_wa: str | None = None
     aktif: bool
     premium_aktif: bool
     premium_sampai: datetime | None
     jumlah_kebun: int
     dibuat_pada: datetime
-
 
 class UbahStatusAkunIn(BaseModel):
     aktif: bool
@@ -258,8 +306,8 @@ class KeputusanIn(BaseModel):
 
 class PembayaranAdminOut(PembayaranOut):
     nama_petani: str
-    email_petani: str
-
+    email_petani: str | None = None
+    nomor_wa_petani: str | None = None
 
 class DiagnosisTerbanyakOut(BaseModel):
     nama: str
@@ -278,3 +326,9 @@ class LaporanSistemOut(BaseModel):
     pembayaran_menunggu: int
     pendapatan_total: int
     diagnosis_terbanyak: list[DiagnosisTerbanyakOut]
+
+
+
+
+
+

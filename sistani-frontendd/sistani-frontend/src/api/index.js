@@ -2,19 +2,101 @@ import { minta } from "./client.js";
 
 // Seluruh endpoint mengikuti app/routers/*.py di backend.
 
+
 export const auth = {
-  daftar: (d) => minta("/auth/register", { method: "POST", body: d, auth: false }),
-  masuk: (email, password) => minta("/auth/login", { method: "POST", body: { email, password }, auth: false }),
+  // Pendaftaran petani
+  otpMinta: (email, nama, password) =>
+    minta("/auth/otp/minta", {
+      method: "POST",
+      body: { email, tujuan: "daftar", nama, password },
+      auth: false,
+    }),
+
+  otpVerifikasi: (email, kode) =>
+    minta("/auth/otp/verifikasi", {
+      method: "POST",
+      body: { email, tujuan: "daftar", kode },
+      auth: false,
+    }),
+
+  // Login
+  masukPetani: (email, password) =>
+    minta("/auth/login-petani", {
+      method: "POST",
+      body: { email, password },
+      auth: false,
+    }),
+
+  masuk: (email, password) =>
+    minta("/auth/login", {
+      method: "POST",
+      body: { email, password },
+      auth: false,
+    }),
+
+  // Profil
+  ubahProfil: (nama) =>
+    minta("/auth/profil", {
+      method: "PUT",
+      body: { nama },
+    }),
+
+  otpEmailMinta: (nama, email) =>
+    minta("/auth/otp/profil-email/minta", {
+      method: "POST",
+      body: { nama, email },
+    }),
+
+  otpEmailVerifikasi: (email, kode) =>
+    minta("/auth/otp/profil-email/verifikasi", {
+      method: "POST",
+      body: { email, kode },
+    }),
+
+  // Lupa password
+  lupaPasswordMinta: (email) =>
+    minta("/auth/lupa-password/minta", {
+      method: "POST",
+      body: { email },
+      auth: false,
+    }),
+
+  lupaPasswordVerifikasi: (email, kode, password_baru) =>
+    minta("/auth/lupa-password/verifikasi", {
+      method: "POST",
+      body: { email, kode, password_baru },
+      auth: false,
+    }),
+  // Kata sandi
+  otpPasswordMinta: (password_lama) =>
+    minta("/auth/otp/ubah-password/minta", {
+      method: "POST",
+      body: { password_lama },
+    }),
+
+  otpPasswordVerifikasi: (password_baru, kode) =>
+    minta("/auth/otp/ubah-password/verifikasi", {
+      method: "POST",
+      body: { password_baru, kode },
+    }),
+
+  // Foto profil dan data akun
+  fotoProfil: (file) => {
+    const form = new FormData();
+    form.append("file", file);
+    return minta("/auth/foto-profil", { method: "POST", form });
+  },
+  hapusFotoProfil: () => minta("/auth/foto-profil", { method: "DELETE" }),
+
+
   saya: () => minta("/auth/me"),
-  ubahPassword: (password_lama, password_baru) =>
-    minta("/auth/ubah-password", { method: "POST", body: { password_lama, password_baru } }),
-  // Belum ada di backend (TUTORIAL.md bagian 15). Dipanggil supaya otomatis berfungsi saat endpoint ditambahkan.
-  lupaPassword: (email) => minta("/auth/lupa-password", { method: "POST", body: { email }, auth: false }),
 };
 
 export const referensi = () => minta("/referensi", { auth: false });
 
 export const kebun = {
+  cariLokasi: (desa, kota) =>
+    minta(`/kebun/lokasi/cari?${new URLSearchParams({ desa, kota })}`),
   daftar: () => minta("/kebun"),
   detail: (id) => minta(`/kebun/${id}`),
   tambah: (d) => minta("/kebun", { method: "POST", body: d }),
@@ -52,3 +134,11 @@ export const admin = {
   setujui: (id, catatan) => minta(`/admin/pembayaran/${id}/setujui`, { method: "POST", body: { catatan: catatan || null } }),
   tolak: (id, catatan) => minta(`/admin/pembayaran/${id}/tolak`, { method: "POST", body: { catatan: catatan || null } }),
 };
+
+
+
+
+
+
+
+

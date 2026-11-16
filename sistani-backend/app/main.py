@@ -1,43 +1,22 @@
-"""Titik masuk aplikasi SISTANI. Jalankan:  uvicorn app.main:app --reload"""
-import logging
+﻿"""Titik masuk aplikasi SISTANI. Jalankan:  uvicorn app.main:app --reload"""
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select
+from fastapi.staticfiles import StaticFiles
 
+from app.database import Base, engine
 from app import models  # noqa: F401  (memastikan semua tabel terdaftar)
 from app.config import get_settings
-from app.database import Base, SessionLocal, engine
 from app.konstanta import SAYUR, TANAH
 from app.routers import admin, auth, kebun, kerusakan, prediksi, premium
-from app.security import hash_password
 
-logger = logging.getLogger("sistani")
 settings = get_settings()
-
-
-def buat_admin_awal() -> None:
-    """Membuat akun admin dari .env jika belum ada."""
-    with SessionLocal() as db:
-        ada = db.scalar(select(models.User).where(models.User.email == settings.admin_email.lower()))
-        if ada is None:
-            db.add(
-                models.User(
-                    nama=settings.admin_nama,
-                    email=settings.admin_email.lower(),
-                    password_hash=hash_password(settings.admin_password),
-                    role="admin",
-                )
-            )
-            db.commit()
-            logger.info("Akun admin dibuat: %s", settings.admin_email)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)  # buat tabel jika belum ada
-    buat_admin_awal()
+    Base.metadata.create_all(bind=engine)
     yield
 
 
@@ -48,6 +27,12 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
+app.mount(
+    "/uploads/profil",
+    StaticFiles(directory=f"{settings.upload_dir}/profil", check_dir=False),
+    name="foto-profil",
+)
 origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
@@ -72,3 +57,6 @@ def referensi():
         "jenis_sayur": [{"kode": k, "nama": v["nama"]} for k, v in SAYUR.items()],
         "jenis_tanah": [{"kode": k, "nama": v} for k, v in TANAH.items()],
     }
+
+
+

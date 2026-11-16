@@ -1,14 +1,28 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+﻿import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { auth, premium as apiPremium } from "../api/index.js";
-import { ambilSesi, hapusSesi, pasangPenangani401, simpanSesi } from "../api/client.js";
+import {
+  ambilSesi,
+  hapusSesi,
+  pasangPenangani401,
+  simpanSesi,
+} from "../api/client.js";
 
 const Ctx = createContext(null);
+
 export const useAuth = () => useContext(Ctx);
+
+function cekIngatSaya() {
+  try {
+    return localStorage.getItem("sistani.sesi") !== null;
+  } catch {
+    return true;
+  }
+}
 
 export function AuthProvider({ children }) {
   const [sesi, setSesi] = useState(ambilSesi());
   const [pesan, setPesan] = useState("");
-  const [premium, setPremium] = useState(null); // status paket dari backend (hanya petani)
+  const [premium, setPremium] = useState(null);
 
   const keluar = useCallback(() => {
     hapusSesi();
@@ -17,7 +31,6 @@ export function AuthProvider({ children }) {
     window.location.hash = "/masuk";
   }, []);
 
-  // Token kedaluwarsa (401) -> kembali ke halaman masuk
   useEffect(() => {
     pasangPenangani401(() => {
       hapusSesi();
@@ -39,33 +52,96 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (sesi?.role === "petani") muatPremium();
-  }, [sesi, muatPremium]);
+    if (sesi?.role === "petani") {
+      muatPremium();
+    } else {
+      setPremium(null);
+    }
+  }, [sesi?.token, sesi?.role, muatPremium]);
 
-  const masuk = async (email, password, ingat) => {
-    const d = await auth.masuk(email, password);
-    const s = { token: d.access_token, role: d.role, nama: d.nama };
+  // Memuat data profil terbaru dari backend setelah login atau halaman dibuka.
+  useEffect(() => {
+    if (!sesi?.token) return;
+
+    let aktif = true;
+
+    auth.saya()
+      .then((data) => {
+        if (!aktif) return;
+
+        setSesi((sebelumnya) => {
+          if (!sebelumnya) return sebelumnya;
+
+          const terbaru = { ...sebelumnya, ...data };
+          simpanSesi(terbaru, cekIngatSaya());
+          return terbaru;
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      aktif = false;
+    };
+  }, [sesi?.token]);
+
+  // Menyimpan sesi dari token backend.
+  const simpanDariToken = (d, ingat = true) => {
+    const s = {
+      token: d.access_token,
+      role: d.role,
+      nama: d.nama,
+    };
+
     simpanSesi(s, ingat);
     setSesi(s);
     setPesan("");
+
     return s;
   };
 
-  const daftar = async (nama, email, password) => {
-    await auth.daftar({ nama, email, password });
-    return masuk(email, password, true);
+  const masuk = async (email, password, ingat) => {
+    const d = await auth.masuk(email, password);
+    return simpanDariToken(d, ingat);
   };
 
-  // Dipakai halaman Akun setelah profil berubah
+  const masukPetani = async (email, password, ingat) => {
+    const d = await auth.masukPetani(email, password);
+    return simpanDariToken(d, ingat);
+  };
+
+  const verifikasiOtp = async (email, kode, ingat = true) => {
+    const d = await auth.otpVerifikasi(email, kode);
+    return simpanDariToken(d, ingat);
+  };
+
+  // Memperbarui data sesi tanpa menghapus token login.
+  const perbaruiSesi = (data) => {
+    if (!sesi) return;
+
+    const terbaru = { ...sesi, ...data };
+    simpanSesi(terbaru, cekIngatSaya());
+    setSesi(terbaru);
+  };
+
   const ubahNama = (nama) => {
-    const s = { ...sesi, nama };
-    const ingat = (() => { try { return localStorage.getItem("sistani.sesi") !== null; } catch { return true; } })();
-    simpanSesi(s, ingat);
-    setSesi(s);
+    perbaruiSesi({ nama });
   };
 
   return (
-    <Ctx.Provider value={{ sesi, pesan, premium, muatPremium, masuk, daftar, keluar, ubahNama }}>
+    <Ctx.Provider
+      value={{
+        sesi,
+        pesan,
+        premium,
+        muatPremium,
+        masuk,
+        masukPetani,
+        verifikasiOtp,
+        keluar,
+        ubahNama,
+        perbaruiSesi,
+      }}
+    >
       {children}
     </Ctx.Provider>
   );

@@ -13,6 +13,8 @@
 
   api:
     build: ./sistani-backend
+    env_file:
+      - ./sistani-backend/.env
     container_name: sistani-api
     depends_on:
       - db

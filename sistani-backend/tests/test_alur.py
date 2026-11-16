@@ -1,4 +1,4 @@
-"""Tes alur lengkap SISTANI. Jalankan dari folder proyek:  pytest -v
+﻿"""Tes alur lengkap SISTANI. Jalankan dari folder proyek:  pytest -v
 
 Tes memakai database SQLite sementara dan cuaca palsu, jadi tidak menyentuh PostgreSQL
 dan tidak butuh internet.
@@ -22,6 +22,10 @@ from fastapi.testclient import TestClient  # noqa: E402
 from PIL import Image  # noqa: E402
 
 from app.main import app  # noqa: E402
+from app.database import Base, engine, SessionLocal  # noqa: E402
+from app.models import User  # noqa: E402
+from app.security import hash_password  # noqa: E402
+from app.routers import auth  # noqa: E402
 from app.services import cnn, cuaca  # noqa: E402
 
 CUACA_PALSU = {
@@ -35,6 +39,20 @@ CUACA_PALSU = {
 
 @pytest.fixture(scope="module")
 def client():
+    Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        admin = db.query(User).filter(User.email == "admin@sistani-test.com").first()
+        if admin is None:
+            admin = User(
+                nama="Admin Tes",
+                email="admin@sistani-test.com",
+                password_hash=hash_password("admin-test-123"),
+                role="admin",
+                aktif=True,
+            )
+            db.add(admin)
+            db.commit()
+
     with TestClient(app) as c:
         yield c
 
@@ -48,16 +66,30 @@ def client():
 
 @pytest.fixture(autouse=True)
 def cuaca_palsu(monkeypatch):
+    monkeypatch.setattr(auth, "buat_kode", lambda: "123456")
+    monkeypatch.setattr(auth, "kirim_otp_email", lambda email, kode: None)
     monkeypatch.setattr(cuaca, "cari_koordinat", lambda nama: (-1.2379, 116.8529))
     monkeypatch.setattr(cuaca, "ambil_cuaca", lambda lat, lon, hari_lalu=14: dict(CUACA_PALSU))
 
 
 def daftar_dan_login(client, nama="Bu Tani"):
     email = f"{uuid.uuid4().hex[:8]}@sistani-test.com"
-    r = client.post("/auth/register", json={"nama": nama, "email": email, "password": "rahasia123"})
-    assert r.status_code == 201, r.text
-    r = client.post("/auth/login", json={"email": email, "password": "rahasia123"})
+
+    r = client.post("/auth/otp/minta", json={
+        "nama": nama,
+        "email": email,
+        "password": "rahasia123",
+        "tujuan": "daftar",
+    })
     assert r.status_code == 200, r.text
+
+    r = client.post("/auth/otp/verifikasi", json={
+        "email": email,
+        "kode": "123456",
+        "tujuan": "daftar",
+    })
+    assert r.status_code == 200, r.text
+
     return {"Authorization": f"Bearer {r.json()['access_token']}"}, r.json(), email
 
 
@@ -74,6 +106,8 @@ def data_kebun(**ubah):
         "tanggal_tanam": (date.today() - timedelta(days=45)).isoformat(),
         "jenis_tanah": "liat",
         "lokasi": "Balikpapan",
+        "latitude": -1.2379,
+        "longitude": 116.8529,
     }
     d.update(ubah)
     return d
@@ -91,9 +125,9 @@ def test_akun_dan_password(client):
     assert token["role"] == "petani"
 
     # email dobel ditolak, password salah ditolak
-    r = client.post("/auth/register", json={"nama": "Dobel", "email": email, "password": "rahasia123"})
+    r = client.post("/auth/otp/minta", json={"nama": "Dobel", "email": email, "password": "rahasia123", "tujuan": "daftar"})
     assert r.status_code == 409
-    r = client.post("/auth/login", json={"email": email, "password": "salah-salah"})
+    r = client.post("/auth/login-petani", json={"email": email, "password": "salah-salah"})
     assert r.status_code == 401
 
     assert client.get("/auth/me", headers=h).json()["email"] == email
@@ -101,7 +135,7 @@ def test_akun_dan_password(client):
 
     r = client.post("/auth/ubah-password", headers=h, json={"password_lama": "rahasia123", "password_baru": "baru-12345"})
     assert r.status_code == 200
-    assert client.post("/auth/login", json={"email": email, "password": "baru-12345"}).status_code == 200
+    assert client.post("/auth/login-petani", json={"email": email, "password": "baru-12345"}).status_code == 200
 
 
 def test_kebun_dan_prediksi(client):
@@ -223,3 +257,5 @@ def test_admin_nonaktifkan_akun(client):
 def test_referensi(client):
     r = client.get("/referensi")
     assert r.status_code == 200 and len(r.json()["jenis_sayur"]) >= 10
+
+

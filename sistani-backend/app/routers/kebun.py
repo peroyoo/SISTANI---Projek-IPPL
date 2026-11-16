@@ -1,7 +1,7 @@
-"""Data kebun: menambah, melihat, mengubah, menghapus, dan ringkasan kebun (UC petani)."""
+﻿"""Data kebun: menambah, melihat, mengubah, menghapus, dan ringkasan kebun (UC petani)."""
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -16,6 +16,16 @@ from app.services import cuaca, panen
 router = APIRouter(prefix="/kebun", tags=["Data Kebun"])
 
 
+@router.get("/lokasi/cari", summary="Mencari desa berdasarkan kota/kabupaten")
+def cari_lokasi_kebun(
+    desa: str = Query(default="", max_length=100),
+    kota: str = Query(min_length=2, max_length=100),
+    user: User = Depends(get_petani),
+):
+    """Mencari pilihan desa di Indonesia tanpa menyimpan data kebun."""
+    hasil = cuaca.cari_lokasi(desa, kota)
+    return hasil
+
 def ambil_kebun_milik(db: Session, user: User, kebun_id: int) -> Kebun:
     """Ambil kebun milik petani yang login; 404 jika tidak ada atau milik orang lain."""
     kebun = db.scalar(select(Kebun).where(Kebun.id == kebun_id, Kebun.user_id == user.id))
@@ -25,15 +35,13 @@ def ambil_kebun_milik(db: Session, user: User, kebun_id: int) -> Kebun:
 
 
 def _tentukan_koordinat(lokasi: str, lat: float | None, lon: float | None) -> tuple[float, float]:
-    """Pakai koordinat dari petani jika ada; jika tidak, cari dari nama lokasi; jika gagal, pakai lokasi cadangan."""
-    if lat is not None and lon is not None:
-        return lat, lon
-    hasil = cuaca.cari_koordinat(lokasi)
-    if hasil:
-        return hasil
-    s = get_settings()
-    return s.default_lat, s.default_lon
-
+    """Memastikan lokasi sudah dipilih dari hasil pencarian."""
+    if lat is None or lon is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "Pilih lokasi dari hasil pencarian terlebih dahulu."
+        )
+    return lat, lon
 
 @router.post("", response_model=KebunOut, status_code=status.HTTP_201_CREATED, summary="Menambahkan data kebun")
 def tambah_kebun(data: KebunIn, user: User = Depends(get_petani), db: Session = Depends(get_db)):
@@ -106,3 +114,10 @@ def ringkasan_kebun(kebun_id: int, user: User = Depends(get_petani), db: Session
         cuaca_hari_ini=CuacaHariIniOut(**hasil["cuaca_hari_ini"]),
         prediksi=hasil,
     )
+
+
+
+
+
+
+

@@ -33,6 +33,8 @@ def status_premium(user: User = Depends(get_petani), db: Session = Depends(get_d
 @router.post("/upgrade", response_model=PembayaranOut, status_code=status.HTTP_201_CREATED,
              summary="Melakukan upgrade premium (pembayaran simulasi, menunggu verifikasi admin)")
 def upgrade(data: UpgradeIn, user: User = Depends(get_petani), db: Session = Depends(get_db)):
+    if user.premium_aktif:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Premium Anda masih aktif. Anda tidak perlu mengajukan pembayaran lagi.")
     menunggu = db.scalar(
         select(PembayaranPremium).where(PembayaranPremium.user_id == user.id, PembayaranPremium.status == "menunggu")
     )

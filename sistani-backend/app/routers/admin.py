@@ -26,7 +26,7 @@ router = APIRouter(prefix="/admin", tags=["Admin"], dependencies=[Depends(get_ad
 # ---------- Data petani ----------
 @router.get("/petani", response_model=list[PetaniAdminOut], summary="Melihat data petani")
 def daftar_petani(
-    cari: str | None = Query(default=None, description="Cari nama atau email"),
+    cari: str | None = Query(default=None, description="Cari nama, email, atau nomor WhatsApp"),
     aktif: bool | None = Query(default=None),
     halaman: int = Query(default=1, ge=1),
     per_halaman: int = Query(default=20, ge=1, le=100),
@@ -39,20 +39,38 @@ def daftar_petani(
         .group_by(User.id)
         .order_by(User.id.desc())
     )
+
     if cari:
         pola = f"%{cari.strip()}%"
-        q = q.where(or_(User.nama.ilike(pola), User.email.ilike(pola)))
+        q = q.where(
+            or_(
+                User.nama.ilike(pola),
+                User.email.ilike(pola),
+                User.nomor_wa.ilike(pola),
+            )
+        )
+
     if aktif is not None:
         q = q.where(User.aktif == aktif)
-    baris = db.execute(q.offset((halaman - 1) * per_halaman).limit(per_halaman)).all()
+
+    baris = db.execute(
+        q.offset((halaman - 1) * per_halaman).limit(per_halaman)
+    ).all()
+
     return [
         PetaniAdminOut(
-            id=u.id, nama=u.nama, email=u.email, aktif=u.aktif, premium_aktif=u.premium_aktif,
-            premium_sampai=u.premium_sampai, jumlah_kebun=jumlah, dibuat_pada=u.dibuat_pada,
+            id=u.id,
+            nama=u.nama,
+            email=u.email,
+            nomor_wa=u.nomor_wa,
+            aktif=u.aktif,
+            premium_aktif=u.premium_aktif,
+            premium_sampai=u.premium_sampai,
+            jumlah_kebun=jumlah,
+            dibuat_pada=u.dibuat_pada,
         )
         for u, jumlah in baris
     ]
-
 
 @router.patch("/petani/{user_id}/status", response_model=PesanOut, summary="Menonaktifkan atau mengaktifkan akun petani")
 def ubah_status_akun(user_id: int, data: UbahStatusAkunIn, db: Session = Depends(get_db)):
@@ -69,7 +87,9 @@ def _ke_pembayaran_out(p: PembayaranPremium) -> PembayaranAdminOut:
     return PembayaranAdminOut(
         id=p.id, user_id=p.user_id, nominal=p.nominal, metode=p.metode, nomor_referensi=p.nomor_referensi,
         status=p.status, catatan_admin=p.catatan_admin, dibuat_pada=p.dibuat_pada, diproses_pada=p.diproses_pada,
-        nama_petani=p.pengguna.nama, email_petani=p.pengguna.email,
+        nama_petani=p.pengguna.nama,
+	email_petani=p.pengguna.email,
+	nomor_wa_petani=p.pengguna.nomor_wa,
     )
 
 

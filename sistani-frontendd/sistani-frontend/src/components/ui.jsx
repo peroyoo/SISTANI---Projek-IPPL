@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/Auth.jsx";
 import { inisial } from "../lib/format.js";
+import { API_URL } from "../lib/config.js";
 
 export const go = (path) => {
   window.location.hash = path;
@@ -172,14 +173,35 @@ export function Footer() {
     <footer className="footer">
       <div className="dalam">
         <Logo href="#/" />
-        <p className="tentang">Mendampingi petani Indonesia dengan informasi yang tepat, dari tanam hingga panen.</p>
-        <div className="sosial" aria-label="Media sosial"><Ikon n="instagram" /><Ikon n="facebook" /><Ikon n="youtube" /></div>
+        <p className="tentang">
+          Mendampingi petani Indonesia dengan informasi yang tepat, dari tanam hingga panen.
+        </p>
+
         <div className="kolom-tautan">
-          <div><h4>Platform</h4><ul><li><a href="#/">Fitur</a></li><li><a href="#/premium">Premium</a></li></ul></div>
-          <div><h4>Bantuan</h4><ul><li>Panduan petani</li><li>Hubungi kami</li><li>Pertanyaan umum</li></ul></div>
+          <div>
+            <h4>Platform</h4>
+            <ul>
+              <li><a href="#/">Beranda</a></li>
+              <li><a href="#/premium">Premium</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Bantuan</h4>
+            <ul>
+              <li><a href="#/kontak">Hubungi Kami</a></li>
+              <li><a href="#/" onClick={(e) => { e.preventDefault(); const scrollFAQ = () => requestAnimationFrame(() => document.getElementById("faq")?.scrollIntoView({ behavior: "smooth" })); if (window.location.hash === "#/") scrollFAQ(); else { window.addEventListener("hashchange", scrollFAQ, { once: true }); window.location.hash = "/"; } }}>Pertanyaan Umum</a></li>
+            </ul>
+          </div>
         </div>
-        <p className="surel">halo@pertaniancerdas.id</p>
-        <div className="bawah"><span>Kebijakan privasi</span><span>Syarat &amp; ketentuan</span></div>
+
+        <p className="surel">
+          <a href="mailto:sistani.official@gmail.com">sistani.official@gmail.com</a>
+        </p>
+
+        <div className="bawah">
+          <a href="#/privasi">Kebijakan Privasi</a>
+          <a href="#/syarat">Syarat &amp; Ketentuan</a>
+        </div>
       </div>
     </footer>
   );
@@ -241,14 +263,14 @@ export function Portal({ aktif, krumb, children }) {
       <div className="kolom">
         <header className="app-header">
           <Logo sub={sub} href={rumah} />
-          <a className="avatar" href="#/akun" aria-label="Akun saya" aria-current={aktif === "/akun" ? "page" : undefined}>{inisial(sesi.nama)}</a>
+          <a className="avatar" href="#/akun" aria-label="Akun saya" aria-current={aktif === "/akun" ? "page" : undefined}>{sesi.foto_profil ? <img src={`${API_URL}/uploads/${sesi.foto_profil}`} alt="Foto profil" /> : inisial(sesi.nama)}</a>
         </header>
         <main className={`isi${admin ? " lebar" : ""}`}>
           <div className="krumb">{admin ? "Admin" : "Portal petani"} / <b>{krumb}</b></div>
           {children}
         </main>
         {!admin && <Cta premiumAktif={!!premium?.premium_aktif} />}
-        {!admin && <Footer />}
+        <Footer />
       </div>
       <nav className="nav-bawah" aria-label="Menu utama">{menu.map((m) => link(m, false))}</nav>
       <ToastArea />
@@ -265,3 +287,5 @@ export function Judul({ eyebrow, judul, sub }) {
     </div>
   );
 }
+
+

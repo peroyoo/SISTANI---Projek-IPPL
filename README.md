@@ -1,574 +1,145 @@
-# SISTANI — Menjalankan dengan Docker
+# SISTANI — Sistem Informasi Pertanian
 
-SISTANI merupakan sistem yang terdiri dari:
+SISTANI merupakan aplikasi berbasis web yang dikembangkan untuk membantu petani dalam mengelola kebun, memperoleh informasi pertanian, memperkirakan waktu panen, serta mengenali potensi kerusakan tanaman.
 
-- **Frontend:** React + Vite
-- **Backend:** FastAPI
-- **Database:** PostgreSQL
-- **Container:** Docker
+Proyek ini dikembangkan secara mandiri dengan mengintegrasikan pengembangan antarmuka, pengalaman pengguna, backend, basis data, dan teknologi machine learning.
 
-Dengan Docker, frontend, backend, dan database dapat dijalankan secara bersamaan tanpa perlu menjalankan Python, PostgreSQL, atau Node.js secara manual.
+## Gambaran Proyek
 
----
+| Informasi | Keterangan |
+|---|---|
+| Nama Proyek | SISTANI |
+| Jenis Proyek | Proyek Individu |
+| Bentuk Aplikasi | Aplikasi Berbasis Web |
+| Bidang | Teknologi Pertanian |
+| Fokus Utama | Frontend Development dan UI/UX |
+| Cakupan Pengembangan | Full-Stack Development |
 
-## 1. Persyaratan
+## Fitur Utama
 
-Sebelum menjalankan SISTANI, pastikan sudah terinstall:
+- **Autentikasi Pengguna:** Registrasi, login, logout, dan pemulihan kata sandi.
+- **Pengelolaan Kebun:** Mengelola informasi kebun, tanaman, jenis tanah, dan lokasi kebun.
+- **Informasi Cuaca:** Menyediakan informasi cuaca sebagai pendukung kegiatan pertanian.
+- **Prediksi Waktu Panen:** Memperkirakan waktu panen berdasarkan informasi tanaman, kebun, dan kondisi lingkungan.
+- **Diagnosis Kerusakan Tanaman:** Membantu mengenali potensi kerusakan tanaman melalui teks dan foto.
+- **Riwayat Aktivitas:** Menyimpan dan menampilkan riwayat aktivitas serta hasil diagnosis.
+- **Layanan Premium:** Mengelola akses terhadap fitur Premium.
+- **Dashboard Admin:** Mendukung pengelolaan pengguna dan administrasi layanan Premium.
 
-- Docker Desktop
-- Git (jika project diperoleh melalui clone repository)
+## Teknologi yang Digunakan
 
-Pastikan **Docker Desktop sudah dalam keadaan Running**.
+| Bagian | Teknologi |
+|---|---|
+| Frontend | React.js |
+| Build Tool | Vite |
+| Bahasa Pemrograman | JavaScript |
+| Backend | Python |
+| Framework Backend | FastAPI |
+| Basis Data | PostgreSQL |
+| Containerization | Docker |
+| Machine Learning | Scikit-learn |
+| Deep Learning | Convolutional Neural Network (CNN) |
+| Dokumentasi API | Swagger / OpenAPI |
 
----
+## Peran dan Kontribusi
 
-## 2. Struktur Project
+Proyek SISTANI dikembangkan secara mandiri. Saya bertanggung jawab atas keseluruhan proses pengembangan aplikasi, mulai dari perancangan antarmuka hingga integrasi sistem.
 
-Struktur project SISTANI saat ini:
+### 1. Pengembangan Frontend
+- Mengembangkan antarmuka aplikasi menggunakan React.js.
+- Membuat halaman aplikasi dan komponen antarmuka yang dapat digunakan kembali.
+- Mengimplementasikan navigasi dan interaksi pengguna.
+- Mengintegrasikan frontend dengan REST API.
+- Mengembangkan tampilan responsif untuk berbagai ukuran layar.
+- Mengelola alur autentikasi dan status pengguna pada aplikasi.
+
+### 2. Pengembangan UI/UX
+- Menyusun struktur halaman dan alur penggunaan aplikasi.
+- Merancang navigasi agar pengguna lebih mudah menemukan fitur.
+- Menjaga konsistensi tampilan dan komponen antarmuka.
+- Memperhatikan kemudahan penggunaan bagi pengguna dengan latar belakang teknis yang beragam.
+- Mengembangkan pengalaman penggunaan yang sederhana dan intuitif.
+
+### 3. Backend dan Integrasi Sistem
+- Mengembangkan layanan REST API menggunakan FastAPI.
+- Mengelola data aplikasi menggunakan PostgreSQL.
+- Mengimplementasikan autentikasi dan pembagian hak akses berdasarkan peran pengguna.
+- Mengintegrasikan fitur machine learning dan diagnosis kerusakan tanaman.
+- Mengonfigurasi Docker untuk menjalankan layanan aplikasi.
+
+## Struktur Proyek
 
 ```text
 FINAL/
 ├── README.md
 ├── docker-compose.yml
-│
 ├── sistani-backend/
 │   ├── app/
 │   ├── ml/
 │   ├── models_ai/
 │   ├── tests/
-│   ├── uploads/
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   └── ...
-│
+│   └── requirements.txt
 └── sistani-frontendd/
     └── sistani-frontend/
-        ├── src/
         ├── public/
-        ├── Dockerfile
+        ├── src/
+        │   ├── api/
+        │   ├── components/
+        │   ├── context/
+        │   ├── lib/
+        │   └── pages/
         ├── package.json
-        ├── package-lock.json
-        ├── index.html
-        └── ...
+        └── vite.config.js
 ```
 
-> **Catatan:** Frontend yang digunakan adalah folder `sistani-frontendd/sistani-frontend/`.
+**Catatan:** Folder frontend aktif berada di `sistani-frontendd/sistani-frontend/`.
 
-Folder `sistani-frontend/` yang lama sudah tidak digunakan.
+## Panduan Menjalankan Aplikasi
 
-File `docker-compose.yml` berada di **folder utama `FINAL/`**.
+### Persyaratan
+- Git
+- Docker Desktop
 
----
+### 1. Mengunduh Proyek
 
-## 3. Isi Utama Frontend
-
-Frontend SISTANI menggunakan React + Vite.
-
-Beberapa bagian utama frontend:
-
-```text
-sistani-frontendd/
-└── sistani-frontend/
-    ├── public/
-    │   ├── favicon.png
-    │   ├── hero.jpg
-    │   ├── logo.png
-    │   └── tanam.jpg
-    │
-    └── src/
-        ├── api/
-        ├── components/
-        ├── context/
-        ├── lib/
-        ├── pages/
-        ├── App.jsx
-        ├── main.jsx
-        └── styles.css
+```bash
+git clone <URL-REPOSITORY-GITHUB>
+cd <FOLDER-PROYEK>
 ```
 
-Halaman utama yang tersedia antara lain:
+### 2. Konfigurasi Environment
 
-- Landing Page
-- Masuk
-- Daftar
-- Lupa Password
-- Beranda
-- Kebun
-- Deteksi
-- Kerusakan
-- Riwayat
-- Premium
-- Akun
-- Admin
+Siapkan konfigurasi lingkungan aplikasi sesuai kebutuhan, seperti koneksi basis data, kunci keamanan, dan layanan eksternal.
 
-Halaman **Masuk** dan **Daftar** sudah dipisahkan menjadi halaman yang berbeda.
+**Penting:** Jangan mengunggah file `.env`, kata sandi, API key, maupun informasi rahasia lainnya ke repository GitHub yang bersifat publik.
 
----
+### 3. Menjalankan Aplikasi
 
-## 4. Masuk ke Folder Project
-
-Buka **PowerShell**, kemudian masuk ke folder utama project:
-
-```powershell
-cd "C:\Users\ASUS\Documents\IPPL BACKEND FRONTEND\FINAL"
-```
-
-> Jika lokasi project berbeda, sesuaikan alamat folder dengan lokasi project di komputer masing-masing.
-
-Pastikan berada di folder yang benar:
-
-```powershell
-Get-ChildItem
-```
-
-Pastikan terdapat:
-
-```text
-README.md
-docker-compose.yml
-sistani-backend
-sistani-frontendd
-```
-
----
-
-## 5. Menjalankan SISTANI untuk Pertama Kali
-
-Jika baru pertama kali menjalankan project atau terdapat perubahan kode, gunakan:
-
-```powershell
+```bash
 docker compose up -d --build
 ```
 
-Perintah tersebut akan:
+### 4. Memeriksa Container
 
-1. Membuat image backend.
-2. Membuat image frontend.
-3. Menjalankan PostgreSQL.
-4. Menjalankan FastAPI.
-5. Menjalankan frontend React.
-6. Menghubungkan frontend, backend, dan database.
-
-Build pertama kali dapat membutuhkan waktu beberapa menit.
-
----
-
-## 6. Mengecek Container
-
-Setelah proses selesai, jalankan:
-
-```powershell
+```bash
 docker compose ps
 ```
 
-Pastikan container memiliki status:
+### 5. Mengakses Aplikasi
 
-```text
-Up
-```
-
-Container SISTANI yang digunakan:
-
-```text
-sistani-db
-sistani-api
-sistani-frontend
-```
-
-Contohnya:
-
-```text
-NAME                 STATUS
-sistani-db           Up
-sistani-api          Up
-sistani-frontend     Up
-```
-
-Jika ketiga container tersebut memiliki status `Up`, SISTANI sudah berhasil dijalankan.
-
----
-
-## 7. Membuka SISTANI
-
-### Frontend
-
-Buka browser:
-
-```text
-http://localhost:3000
-```
-
-Frontend digunakan untuk menjalankan aplikasi SISTANI.
-
-### Backend Swagger
-
-Untuk melihat dan menguji endpoint API:
-
-```text
-http://localhost:8000/docs
-```
-
-Swagger digunakan untuk pengujian endpoint backend.
-
----
-
-## 8. Database PostgreSQL
-
-PostgreSQL dijalankan melalui Docker menggunakan container:
-
-```text
-sistani-db
-```
-
-Database yang digunakan:
-
-```text
-Database : sistani
-User     : postgres
-Password : postgres
-```
-
-Port PostgreSQL pada komputer:
-
-```text
-5433
-```
-
-Sedangkan komunikasi antara backend dan database di dalam Docker menggunakan:
-
-```text
-db:5432
-```
-
-Konfigurasi tersebut sudah diatur pada `docker-compose.yml`.
-
----
-
-## 9. Menjalankan SISTANI Setelah Komputer Dimatikan
-
-Jika SISTANI sudah pernah di-build dan tidak ada perubahan kode, cukup jalankan:
-
-```powershell
-docker compose up -d
-```
-
-Tidak perlu menggunakan `--build` setiap kali.
-
----
-
-## 10. Jika Ada Perubahan Kode
-
-Pada setup Docker saat ini, kode frontend dan backend dimasukkan ke dalam image ketika proses build.
-
-Jika melakukan perubahan pada frontend atau backend, jalankan:
-
-```powershell
-docker compose up -d --build
-```
-
-Kemudian refresh browser:
-
-```text
-http://localhost:3000
-```
-
-Contoh perubahan pada frontend:
-
-```text
-sistani-frontendd/sistani-frontend/src/
-```
-
-Contoh perubahan pada backend:
-
-```text
-sistani-backend/app/
-```
-
-Setelah melakukan perubahan, jalankan kembali:
-
-```powershell
-docker compose up -d --build
-```
-
----
-
-## 11. Melihat Log Backend
-
-Jika ingin melihat apakah backend berjalan dengan baik:
-
-```powershell
-docker compose logs -f api
-```
-
-Tekan:
-
-```text
-Ctrl + C
-```
-
-untuk berhenti melihat log.
-
-> `Ctrl + C` pada perintah tersebut hanya menghentikan tampilan log dan tidak menghentikan container.
-
----
-
-## 12. Melihat Semua Log
-
-Untuk melihat log seluruh service:
-
-```powershell
-docker compose logs
-```
-
-Untuk mengikuti log secara realtime:
-
-```powershell
-docker compose logs -f
-```
-
----
-
-## 13. Menghentikan SISTANI
-
-Untuk menghentikan semua container:
-
-```powershell
-docker compose down
-```
-
-Perintah ini menghentikan dan menghapus container, tetapi **volume database tetap dipertahankan**.
-
-Data PostgreSQL tidak ikut dihapus.
-
----
-
-## 14. Jangan Menggunakan `-v` Sembarangan
-
-Hindari menjalankan:
-
-```powershell
-docker compose down -v
-```
-
-karena opsi `-v` akan menghapus volume database Docker.
-
-Akibatnya, data database SISTANI dapat ikut terhapus.
-
-Gunakan `-v` hanya jika memang ingin menghapus database dan memulai project dari kondisi awal.
-
----
-
-## 15. Harga Premium
-
-Fitur Premium SISTANI menggunakan harga:
-
-```text
-Rp9.000
-```
-
-Nilai harga Premium dikonfigurasi melalui backend.
-
-Pada konfigurasi backend:
-
-```text
-HARGA_PREMIUM=9000
-```
-
----
-
-## 16. Fitur Utama SISTANI
-
-SISTANI menyediakan beberapa fitur utama:
-
-### Autentikasi
-
-- Registrasi akun
-- Login
-- Logout
-- Lupa password
-- Pengelolaan sesi pengguna
-
-### Pengelolaan Kebun
-
-Pengguna dapat:
-
-- Menambahkan kebun
-- Melihat data kebun
-- Mengelola informasi tanaman
-- Menentukan jenis tanah
-- Menyimpan lokasi kebun
-
-### Informasi Cuaca
-
-SISTANI menggunakan informasi cuaca untuk mendukung fitur pertanian dan prediksi.
-
-### Prediksi Panen
-
-SISTANI menyediakan perkiraan waktu panen berdasarkan informasi kebun, tanaman, kondisi lingkungan, dan data pendukung lainnya.
-
-### Diagnosis Kerusakan Tanaman
-
-SISTANI menyediakan diagnosis melalui:
-
-- Diagnosis berdasarkan teks
-- Diagnosis berdasarkan foto
-
-Fitur diagnosis foto menggunakan model CNN apabila model sudah tersedia.
-
-### Riwayat
-
-Pengguna dapat melihat riwayat aktivitas dan hasil diagnosis yang telah dilakukan.
-
-### Premium
-
-Fitur Premium menyediakan akses terhadap fitur tertentu yang membutuhkan status Premium.
-
-### Admin
-
-Admin dapat mengelola proses administrasi tertentu, termasuk persetujuan Premium.
-
----
-
-## 17. Perintah Penting
-
-| Kebutuhan | Perintah |
+| Layanan | Alamat |
 |---|---|
-| Pertama kali / setelah mengubah kode | `docker compose up -d --build` |
-| Menjalankan tanpa build | `docker compose up -d` |
-| Mengecek container | `docker compose ps` |
-| Melihat log backend | `docker compose logs -f api` |
-| Melihat semua log | `docker compose logs -f` |
-| Menghentikan SISTANI | `docker compose down` |
-| Menghapus container + volume database | `docker compose down -v` ⚠️ |
+| Frontend | http://localhost:3000 |
+| Dokumentasi API Backend | http://localhost:8000/docs |
 
----
+## Catatan Pengembangan
 
-## 18. Alur Singkat
+SISTANI masih melalui tahap pengembangan, pengujian, dan penyempurnaan. Hasil prediksi panen dan diagnosis kerusakan tanaman memerlukan evaluasi lebih lanjut menggunakan data dan pengujian yang sesuai sebelum digunakan sebagai dasar pengambilan keputusan di lapangan.
 
-```text
-Buka Docker Desktop
-        ↓
-Pastikan Docker Running
-        ↓
-Buka PowerShell
-        ↓
-Masuk ke folder FINAL
-        ↓
-docker compose up -d --build
-        ↓
-docker compose ps
-        ↓
-Pastikan semua container "Up"
-        ↓
-Buka http://localhost:3000
-        ↓
-SISTANI siap digunakan
-```
+## Status Proyek
 
----
+Aplikasi masih dalam tahap pengembangan dan pengujian. Fitur serta komponen sistem dapat mengalami perubahan seiring proses penyempurnaan.
 
-## 19. Untuk Teman yang Menjalankan Project
+## Lisensi
 
-Jika project dibagikan atau di-clone ke komputer lain:
-
-### 1. Install Docker Desktop
-
-Pastikan Docker Desktop sudah terinstall dan sedang Running.
-
-### 2. Clone atau salin project SISTANI
-
-Setelah project tersedia di komputer, buka PowerShell.
-
-### 3. Masuk ke folder utama project
-
-```powershell
-cd "lokasi\FINAL"
-```
-
-### 4. Pastikan struktur project
-
-Pastikan terdapat:
-
-```text
-README.md
-docker-compose.yml
-sistani-backend/
-sistani-frontendd/
-    └── sistani-frontend/
-```
-
-### 5. Jalankan SISTANI
-
-```powershell
-docker compose up -d --build
-```
-
-### 6. Cek container
-
-```powershell
-docker compose ps
-```
-
-Pastikan:
-
-```text
-sistani-db
-sistani-api
-sistani-frontend
-```
-
-memiliki status:
-
-```text
-Up
-```
-
-### 7. Buka aplikasi
-
-```text
-http://localhost:3000
-```
-
-### 8. Akses Swagger
-
-```text
-http://localhost:8000/docs
-```
-
-Tidak perlu menjalankan:
-
-```powershell
-uvicorn app.main:app --reload
-```
-
-atau:
-
-```powershell
-npm run dev
-```
-
-karena frontend dan backend sudah dijalankan melalui Docker.
-
----
-
-## 20. Catatan
-
-Jika terjadi masalah saat menjalankan SISTANI, periksa terlebih dahulu:
-
-```powershell
-docker compose ps
-```
-
-Kemudian lihat log:
-
-```powershell
-docker compose logs
-```
-
-Jika melakukan perubahan pada kode, jalankan kembali:
-
-```powershell
-docker compose up -d --build
-```
-
-Pastikan Docker Desktop tetap dalam keadaan Running selama SISTANI digunakan.
+Lisensi proyek belum ditentukan.

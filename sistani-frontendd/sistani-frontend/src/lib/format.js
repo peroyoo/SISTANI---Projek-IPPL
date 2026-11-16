@@ -1,4 +1,4 @@
-const BULAN_PENDEK = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+﻿const BULAN_PENDEK = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
 export function parseTanggal(nilai) {
   if (!nilai) return null;
@@ -37,7 +37,9 @@ export function persen(p) {
   return `${Math.round((p || 0) * 100)}%`;
 }
 
-export function sapaan(jam = new Date().getHours()) {
+export function sapaan() {
+  const jam = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Makassar", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+  if (jam < 5) return "Selamat dini hari";
   if (jam < 11) return "Selamat pagi";
   if (jam < 15) return "Selamat siang";
   if (jam < 18) return "Selamat sore";
@@ -68,3 +70,18 @@ export const STATUS_PANEN = {
   siap_panen: { label: "Siap panen", tone: "kuning" },
   terlambat: { label: "Lewat estimasi", tone: "merah" },
 };
+
+export function tampilNomor(nomor = "") {
+  const angka = String(nomor).replace(/\D/g, "");
+
+  if (angka.startsWith("62")) {
+    return "+62 " + angka.slice(2).replace(/(\d{3})(?=\d)/g, "$1-");
+  }
+
+  if (angka.startsWith("0")) {
+    return "+62 " + angka.slice(1).replace(/(\d{3})(?=\d)/g, "$1-");
+  }
+
+  return nomor;
+}
+

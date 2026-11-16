@@ -1,4 +1,4 @@
-"""Tabel-tabel database SISTANI (SQLAlchemy 2.0).
+﻿"""Tabel-tabel database SISTANI (SQLAlchemy 2.0).
 
 users --< kebun --< prediksi
 users --< laporan_kerusakan >-- kebun (boleh kosong)
@@ -18,11 +18,19 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     nama: Mapped[str] = mapped_column(String(100))
-    email: Mapped[str] = mapped_column(String(150), unique=True, index=True)
-    password_hash: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str | None] = mapped_column(
+    String(150), unique=True, index=True, nullable=True
+    )
+    nomor_wa: Mapped[str | None] = mapped_column(
+        String(16), unique=True, index=True, nullable=True
+    )
+    password_hash: Mapped[str | None] = mapped_column(
+        String(100), nullable=True
+    )
     role: Mapped[str] = mapped_column(String(10), default="petani")  # "petani" atau "admin"
     aktif: Mapped[bool] = mapped_column(Boolean, default=True)
     premium_sampai: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    foto_profil: Mapped[str | None] = mapped_column(String(255), nullable=True)
     dibuat_pada: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=sekarang)
 
     kebun: Mapped[list["Kebun"]] = relationship(back_populates="pemilik", cascade="all, delete-orphan")
@@ -31,7 +39,30 @@ class User(Base):
     def premium_aktif(self) -> bool:
         return self.premium_sampai is not None and ke_aware(self.premium_sampai) > sekarang()
 
+class OtpKode(Base):
+    __tablename__ = "otp_kode"
 
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    nomor_wa: Mapped[str | None] = mapped_column(
+        String(16), index=True, nullable=True
+    )
+    email: Mapped[str | None] = mapped_column(
+        String(150), index=True, nullable=True
+    )
+    tujuan: Mapped[str] = mapped_column(String(10))
+    nama_calon: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    password_hash: Mapped[str | None] = mapped_column(
+        String(100), nullable=True
+    )
+    kode_hash: Mapped[str] = mapped_column(String(64))
+    kedaluwarsa: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    percobaan: Mapped[int] = mapped_column(Integer, default=0)
+    terpakai: Mapped[bool] = mapped_column(Boolean, default=False)
+    dibuat_pada: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=sekarang, index=True
+    )
+    
 class Kebun(Base):
     __tablename__ = "kebun"
 
@@ -106,3 +137,5 @@ class PembayaranPremium(Base):
     diproses_oleh: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
     pengguna: Mapped["User"] = relationship(foreign_keys=[user_id])
+
+

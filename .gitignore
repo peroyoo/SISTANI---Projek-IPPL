@@ -1,0 +1,48 @@
+﻿# Environment dan rahasia
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+**/secrets/
+**/*secret*
+**/*credential*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Backup dan file sementara
+*.bak
+*.dump
+*.zip
+backup_database.*
+migrasi_otp.py
+
+# Database dan upload lokal
+**/uploads/*
+!**/uploads/.gitkeep
+
+# Node.js dan hasil build
+node_modules/
+dist/
+coverage/
+
+# Editor dan sistem operasi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Cadangan lokal
+*.sebelum-github
+
+*.bak-*
+
+# Konfigurasi workspace Postman
+.postman/
+postman/

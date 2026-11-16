@@ -4,7 +4,7 @@ import { useAuth } from "../context/Auth.jsx";
 import { Alert, Field, Ikon, Judul, Memuat, Portal, toast } from "../components/ui.jsx";
 import { rupiah, tanggalPendek, waktuLengkap } from "../lib/format.js";
 
-const METODE = { transfer_bank: "Transfer bank", qris: "QRIS", e_wallet: "E-wallet" };
+const METODE = { transfer_bank: "Transfer bank", e_wallet: "E-wallet" };
 const STATUS = { menunggu: ["Menunggu verifikasi", "kuning"], disetujui: ["Disetujui", ""], ditolak: ["Ditolak", "merah"] };
 const MANFAAT = [
   "Deteksi penyakit tanaman dari foto",
@@ -58,13 +58,13 @@ export default function Premium() {
 
   return (
     <Portal aktif="/premium" krumb="Premium">
-      <Judul eyebrow="Layanan premium" judul="Upgrade ke SISTANI Premium" sub="Buka deteksi penyakit dari foto dengan analisis gambar yang lebih akurat." />
+      <Judul eyebrow="Layanan premium" judul={aktif ? "SISTANI Premium Anda" : "Upgrade ke SISTANI Premium"} sub={aktif ? "Nikmati seluruh manfaat layanan Premium SISTANI." : "Buka deteksi penyakit dari foto dengan analisis gambar yang lebih akurat."} />
       <Alert>{galat}</Alert>
       {!st && !galat && <Memuat teks="Memuat status paket" />}
       {st && (
         <>
           {aktif ? (
-            <Alert tone="sukses" judul="Premium aktif">Berlaku sampai {tanggalPendek(st.premium_sampai)}. Jika memperpanjang, masa aktif ditambahkan ke sisa waktu Anda.</Alert>
+            <section className="kartu premium-aktif"><div className="premium-aktif-atas"><span className="lencana">PREMIUM AKTIF</span><Ikon n="centang" /></div><h2>Terima kasih telah menggunakan SISTANI Premium!</h2><p>Akun Anda sudah diverifikasi oleh admin dan seluruh fitur Premium telah terbuka.</p><div className="premium-aktif-tanggal"><span>Berlaku sampai</span><strong>{tanggalPendek(st.premium_sampai)}</strong></div><div className="daftar-centang">{MANFAAT.map((m) => <div key={m}><Ikon n="centang" /> {m}</div>)}</div></section>
           ) : menunggu ? (
             <Alert tone="waspada" judul="Menunggu verifikasi">Pembayaran Anda sedang diperiksa admin. Premium aktif setelah pembayaran diverifikasi.</Alert>
           ) : (
@@ -82,7 +82,7 @@ export default function Premium() {
             </ul>
           </div>
 
-          {!menunggu && (
+          {!aktif && !menunggu && (
             <>
               <section className="kartu" style={{ marginTop: "1rem" }}>
                 <h2>Rincian pembayaran</h2>

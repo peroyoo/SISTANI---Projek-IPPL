@@ -5,10 +5,10 @@ import { HARGA_PREMIUM_LANDING } from "../lib/config.js";
 import { rupiah } from "../lib/format.js";
 
 const FITUR = [
-  { i: "tunas", t: "Cek Kerusakan Tanaman", d: "Deskripsikan kondisi tanaman Anda, sistem akan menganalisis kemungkinan penyebab kerusakan dan memberikan rekomendasi penanganan.", k: "Gratis untuk semua petani" },
-  { i: "gambar", t: "Deteksi Penyakit Tanaman", d: "Unggah foto tanaman yang rusak untuk hasil diagnosis yang lebih akurat lewat analisis gambar AI.", k: "Fitur Premium" },
-  { i: "riwayat", t: "Prediksi Waktu Panen", d: "Dapatkan estimasi waktu panen yang disesuaikan otomatis dengan jenis tanaman, jenis tanah, dan data cuaca terkini di lokasi kebun Anda.", k: "Otomatis & akurat" },
-  { i: "peta", t: "Catat Data Kebun", d: "Simpan jenis sayur, tanggal tanam, jenis tanah, dan lokasi setiap kebun, lengkap dengan riwayat perkiraan panennya.", k: "Rapi dan mudah dicari" },
+  { i: "tunas", t: "Cek Kerusakan Tanaman", d: "Deskripsikan kondisi tanaman Anda, sistem akan menganalisis kemungkinan penyebab kerusakan dan memberikan rekomendasi penanganan.", k: "Gratis untuk semua petani", href: "#/kerusakan" },
+  { i: "gambar", t: "Deteksi Penyakit Tanaman", d: "Unggah foto tanaman yang rusak untuk hasil diagnosis yang lebih akurat lewat analisis gambar AI.", k: "Fitur Premium", href: "#/deteksi" },
+  { i: "riwayat", t: "Prediksi Waktu Panen", d: "Dapatkan estimasi waktu panen yang disesuaikan otomatis dengan jenis tanaman, jenis tanah, dan data cuaca terkini di lokasi kebun Anda.", k: "Otomatis & akurat", href: "#/beranda" },
+  { i: "peta", t: "Catat Data Kebun", d: "Simpan jenis sayur, tanggal tanam, jenis tanah, dan lokasi setiap kebun, lengkap dengan riwayat perkiraan panennya.", k: "Rapi dan mudah dicari", href: "#/kebun" },
 ];
 const LANGKAH = [
   ["01", "Daftar & catat kebun", "Buat akun gratis, lalu catat jenis tanaman, tanggal tanam, dan jenis tanah kebun Anda."],
@@ -71,14 +71,21 @@ export default function Landing() {
         <h2>Semua yang Anda butuhkan untuk tumbuh.</h2>
         <p className="redup">Teknologi yang dekat dengan keseharian petani. Sederhana digunakan, nyata manfaatnya.</p>
         <div className="fitur-grid">
-          {FITUR.map((f) => (
-            <article className="kartu fitur" key={f.t}>
-              <span className="fitur-ikon"><Ikon n={f.i} /></span>
-              <h3>{f.t}</h3>
-              <p className="redup">{f.d}</p>
-              <div className="fitur-kaki"><span>{f.k}</span><Ikon n="miring" kelas="kecil" /></div>
-            </article>
-          ))}
+{FITUR.map((f) => (
+  <a
+    className="kartu fitur fitur-link"
+    key={f.t}
+    href={sesi?.role === "admin" ? "#/admin" : sesi ? f.href : "#/masuk"}
+  >
+    <span className="fitur-ikon"><Ikon n={f.i} /></span>
+    <h3>{f.t}</h3>
+    <p className="redup">{f.d}</p>
+    <div className="fitur-kaki">
+      <span>{f.k}</span>
+      <Ikon n="miring" kelas="kecil" />
+    </div>
+  </a>
+))}
         </div>
       </section>
 
@@ -140,7 +147,7 @@ export default function Landing() {
             <p>Untuk diagnosis kerusakan tanaman yang lebih akurat</p>
             <div className="harga-besar">{rupiah(HARGA_PREMIUM_LANDING)}</div>
             <p className="kecil">per 30 hari · tanpa langganan otomatis</p>
-            <a className="btn terang penuh" href="#/masuk">Mulai berlangganan Premium <Ikon n="kanan" /></a>
+            <a className="btn terang penuh" href={sesi?.role === "admin" ? "#/admin" : sesi ? "#/premium" : "#/masuk"}>Mulai berlangganan Premium <Ikon n="kanan" /></a>
             <ul className="daftar-centang" style={{ borderTop: 0, paddingTop: 0 }}>
               <li><Ikon n="centang" /> Semua fitur Petani Dasar</li>
               <li><Ikon n="centang" /> Deteksi penyakit tanaman dari foto</li>
