@@ -85,11 +85,21 @@ def ubah_status_akun(user_id: int, data: UbahStatusAkunIn, db: Session = Depends
 # ---------- Verifikasi premium ----------
 def _ke_pembayaran_out(p: PembayaranPremium) -> PembayaranAdminOut:
     return PembayaranAdminOut(
-        id=p.id, user_id=p.user_id, nominal=p.nominal, metode=p.metode, nomor_referensi=p.nomor_referensi,
-        status=p.status, catatan_admin=p.catatan_admin, dibuat_pada=p.dibuat_pada, diproses_pada=p.diproses_pada,
+        id=p.id,
+        user_id=p.user_id,
+        nominal=p.nominal,
+        metode=p.metode,
+        nomor_referensi=p.nomor_referensi,
+        order_id=p.order_id,
+        midtrans_transaction_status=p.midtrans_transaction_status,
+        midtrans_payment_type=p.midtrans_payment_type,
+        status=p.status,
+        catatan_admin=p.catatan_admin,
+        dibuat_pada=p.dibuat_pada,
+        diproses_pada=p.diproses_pada,
         nama_petani=p.pengguna.nama,
-	email_petani=p.pengguna.email,
-	nomor_wa_petani=p.pengguna.nomor_wa,
+        email_petani=p.pengguna.email,
+        nomor_wa_petani=p.pengguna.nomor_wa,
     )
 
 
@@ -106,12 +116,26 @@ def daftar_pembayaran(
 
 def _ambil_menunggu(db: Session, pembayaran_id: int) -> PembayaranPremium:
     p = db.get(PembayaranPremium, pembayaran_id)
-    if p is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pembayaran tidak ditemukan.")
-    if p.status != "menunggu":
-        raise HTTPException(status.HTTP_409_CONFLICT, f"Pembayaran ini sudah {p.status}.")
-    return p
 
+    if p is None:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            "Pembayaran tidak ditemukan.",
+        )
+
+    if p.status != "menunggu":
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Pembayaran ini sudah {p.status}.",
+        )
+
+    if p.order_id:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Pembayaran Midtrans diproses otomatis dan tidak dapat diverifikasi manual.",
+        )
+
+    return p
 
 @router.post("/pembayaran/{pembayaran_id}/setujui", response_model=PembayaranAdminOut, summary="Menyetujui pembayaran premium")
 def setujui(pembayaran_id: int, data: KeputusanIn | None = None, admin: User = Depends(get_admin), db: Session = Depends(get_db)):

@@ -1,4 +1,4 @@
-import { minta } from "./client.js";
+﻿import { minta } from "./client.js";
 
 // Seluruh endpoint mengikuti app/routers/*.py di backend.
 
@@ -95,6 +95,11 @@ export const auth = {
 export const referensi = () => minta("/referensi", { auth: false });
 
 export const kebun = {
+  cariKota: (q) =>
+    minta(`/kebun/wilayah/kota?${new URLSearchParams({ q })}`),
+
+  daftarDesa: (kodeKota) =>
+    minta(`/kebun/wilayah/kota/${encodeURIComponent(kodeKota)}/desa`),
   cariLokasi: (desa, kota) =>
     minta(`/kebun/lokasi/cari?${new URLSearchParams({ desa, kota })}`),
   daftar: () => minta("/kebun"),
@@ -110,9 +115,10 @@ export const kebun = {
 export const kerusakan = {
   teks: (gejala, kebun_id) =>
     minta("/kerusakan/teks", { method: "POST", body: { gejala, kebun_id: kebun_id || null } }),
-  foto: (file, kebun_id) => {
+  foto: (file, jenis_tanaman, kebun_id) => {
     const form = new FormData();
     form.append("file", file);
+    form.append("jenis_tanaman", jenis_tanaman);
     if (kebun_id) form.append("kebun_id", String(kebun_id));
     return minta("/kerusakan/foto", { method: "POST", form });
   },
@@ -122,8 +128,9 @@ export const kerusakan = {
 
 export const premium = {
   status: () => minta("/premium/status"),
-  upgrade: (metode, nomor_referensi) => minta("/premium/upgrade", { method: "POST", body: { metode, nomor_referensi } }),
+  checkout: () => minta("/premium/checkout", { method: "POST" }),
   riwayat: () => minta("/premium/riwayat"),
+  sinkronisasi: () => minta("/premium/sinkronisasi", { method: "POST" }),
 };
 
 export const admin = {
@@ -134,6 +141,7 @@ export const admin = {
   setujui: (id, catatan) => minta(`/admin/pembayaran/${id}/setujui`, { method: "POST", body: { catatan: catatan || null } }),
   tolak: (id, catatan) => minta(`/admin/pembayaran/${id}/tolak`, { method: "POST", body: { catatan: catatan || null } }),
 };
+
 
 
 

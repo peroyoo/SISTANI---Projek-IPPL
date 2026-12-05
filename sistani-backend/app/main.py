@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from app.database import Base, engine
 from app import models  # noqa: F401  (memastikan semua tabel terdaftar)
 from app.config import get_settings
-from app.konstanta import SAYUR, TANAH
+from app.konstanta import SAYUR, TANAH, daftar_sayur_cnn_foto
 from app.routers import admin, auth, kebun, kerusakan, prediksi, premium
 
 settings = get_settings()
@@ -54,9 +54,18 @@ def beranda():
 @app.get("/referensi", tags=["Umum"], summary="Pilihan jenis sayur dan tanah untuk dropdown di frontend")
 def referensi():
     return {
-        "jenis_sayur": [{"kode": k, "nama": v["nama"]} for k, v in SAYUR.items()],
-        "jenis_tanah": [{"kode": k, "nama": v} for k, v in TANAH.items()],
+        "jenis_sayur": [
+            {"kode": k, "nama": v["nama"]}
+            for k, v in SAYUR.items()
+        ],
+        "jenis_tanah": [
+            {"kode": k, "nama": v}
+            for k, v in TANAH.items()
+        ],
+        "jenis_tanaman_diagnosis": [
+            {"kode": k, "nama": v["nama"]}
+            for k, v in daftar_sayur_cnn_foto().items()
+        ],
     }
-
 
 

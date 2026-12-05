@@ -111,9 +111,10 @@ class LaporanKerusakan(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     kebun_id: Mapped[int | None] = mapped_column(ForeignKey("kebun.id"), nullable=True)
-    metode: Mapped[str] = mapped_column(String(10))  # "teks" atau "foto"
+    metode: Mapped[str] = mapped_column(String(10))
     gejala_teks: Mapped[str | None] = mapped_column(Text, nullable=True)
     foto_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    jenis_tanaman: Mapped[str | None] = mapped_column(String(40), nullable=True)
     kelas: Mapped[str] = mapped_column(String(80))
     nama_diagnosis: Mapped[str] = mapped_column(String(150))
     confidence: Mapped[float] = mapped_column(Float)
@@ -130,6 +131,22 @@ class PembayaranPremium(Base):
     nominal: Mapped[int] = mapped_column(Integer)
     metode: Mapped[str] = mapped_column(String(30))
     nomor_referensi: Mapped[str] = mapped_column(String(100))
+    # Data transaksi Midtrans (kosong untuk pembayaran lama)
+    order_id: Mapped[str | None] = mapped_column(
+        String(100), unique=True, index=True, nullable=True
+    )
+    midtrans_transaction_id: Mapped[str | None] = mapped_column(
+        String(100), nullable=True
+    )
+    midtrans_transaction_status: Mapped[str | None] = mapped_column(
+        String(30), nullable=True
+    )
+    midtrans_payment_type: Mapped[str | None] = mapped_column(
+        String(30), nullable=True
+    )
+    midtrans_fraud_status: Mapped[str | None] = mapped_column(
+        String(30), nullable=True
+    )
     status: Mapped[str] = mapped_column(String(15), default="menunggu")  # menunggu/disetujui/ditolak
     catatan_admin: Mapped[str | None] = mapped_column(String(255), nullable=True)
     dibuat_pada: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=sekarang)

@@ -68,3 +68,105 @@ textarea.salah { border-color: var(--merah); }
 .kosong { text-align: center; background: #fff; border: 1px dashed var(--garis); border-radius: 16px; padding: 28px 18px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .hasil ol, .hasil ul, .riw ol { margin: 4px 0; padding-left: 20px; } .hasil li { margin-bottom: 4px; }
 .seksi { margin: 22px 0 10px; } .riw summary { cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+
+
+/* Indikator keyakinan AI pada riwayat diagnosis teks */
+
+.siklus .baris-tanaman-riwayat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  margin: .6rem 0;
+}
+
+.siklus .baris-tanaman-riwayat p {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.siklus .keyakinan-riwayat {
+  width: 76px;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.siklus .keyakinan-riwayat strong {
+  display: block;
+  font-size: .95rem;
+  margin-bottom: .3rem;
+  color: var(--hijau-tua);
+}
+
+.siklus .batang-keyakinan {
+  width: 100%;
+  height: 6px;
+  background: var(--garis);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.siklus .isi-keyakinan {
+  height: 100%;
+  background: var(--hijau);
+  border-radius: 99px;
+  transition: width .3s ease;
+}
+
+.siklus summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.siklus summary::-webkit-details-marker {
+  display: none;
+}
+
+.siklus[open] .tombol-riwayat {
+  transform: rotate(180deg);
+}
+
+/* Garis indikator keyakinan AI pada riwayat diagnosis */
+.siklus .baris-tanaman-riwayat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.siklus .baris-tanaman-riwayat p {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.siklus .keyakinan-riwayat {
+  width: 76px;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.siklus .keyakinan-riwayat strong {
+  display: block;
+  font-size: .95rem;
+  margin-bottom: 5px;
+  color: var(--hijau-tua);
+}
+
+.siklus .batang-keyakinan {
+  display: block;
+  width: 100%;
+  height: 6px;
+  background: #e5e7eb;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.siklus .isi-keyakinan {
+  display: block;
+  height: 100%;
+  background: #39834b;
+  border-radius: 99px;
+}

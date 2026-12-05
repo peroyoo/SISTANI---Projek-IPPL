@@ -46,3 +46,5 @@ Thumbs.db
 # Konfigurasi workspace Postman
 .postman/
 postman/
+
+sistani-backend/models_pretrained/

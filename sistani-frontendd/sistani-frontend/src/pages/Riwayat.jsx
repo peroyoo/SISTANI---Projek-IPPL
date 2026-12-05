@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { kebun, referensi } from "../api/index.js";
 import { useAuth } from "../context/Auth.jsx";
 import { Alert, Ikon, Judul, Kosong, Memuat, Portal } from "../components/ui.jsx";
-import { STATUS_PANEN, tanggalPendek, waktuLengkap } from "../lib/format.js";
+import { STATUS_PANEN, tanggalPendek, waktuWITA } from "../lib/format.js";
 
 const PER_HALAMAN = 4;
 
@@ -95,7 +95,9 @@ export default function Riwayat() {
                         <div><small>Perkiraan panen</small><b>{terakhir ? tanggalPendek(terakhir.tanggal_panen) : "-"}</b></div>
                       </div>
                       <p className="kecil" style={{ margin: ".7rem 0 0" }}>
-                        {jumlah ? `${jumlah} perkiraan tersimpan, terakhir ${waktuLengkap(terakhir.tanggal_hitung)}` : "Belum ada perkiraan yang disimpan dari Beranda."}
+                        {terakhir?.tanggal_hitung
+                          ? `Perkiraan panen terakhir diperbarui ${waktuWITA(terakhir.tanggal_hitung)} WITA`
+                          : "Belum ada perkiraan yang disimpan dari Beranda."}
                       </p>
                     </div>
                   );

@@ -85,3 +85,18 @@ export function tampilNomor(nomor = "") {
   return nomor;
 }
 
+export function waktuWITA(nilai) {
+  if (!nilai) return "-";
+  const d = new Date(nilai);
+  if (Number.isNaN(d.getTime())) return "-";
+
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Makassar",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(d);
+}

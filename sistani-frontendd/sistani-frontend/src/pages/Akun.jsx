@@ -1,8 +1,17 @@
+﻿
 import { useEffect, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import { auth } from "../api/index.js";
 import { useAuth } from "../context/Auth.jsx";
-import { Alert, Field, InputSandi, Judul, Memuat, Portal, toast } from "../components/ui.jsx";
+import {
+  Alert,
+  Field,
+  InputSandi,
+  Judul,
+  Memuat,
+  Portal,
+  toast,
+} from "../components/ui.jsx";
 import { inisial, tanggalPendek } from "../lib/format.js";
 import { API_URL, FORMAT_FOTO, MAKS_FOTO_MB } from "../lib/config.js";
 
@@ -35,11 +44,66 @@ async function buatHasilCrop(url, area) {
   );
 
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (!blob) return reject(new Error("Gagal memproses foto."));
-      resolve(new File([blob], "foto-profil.jpg", { type: "image/jpeg" }));
-    }, "image/jpeg", 0.92);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return reject(new Error("Gagal memproses foto."));
+        resolve(
+          new File([blob], "foto-profil.jpg", { type: "image/jpeg" })
+        );
+      },
+      "image/jpeg",
+      0.92
+    );
   });
+}
+
+function pesanRamahAkun(
+  err,
+  fallback = "Terjadi kesalahan. Silakan coba lagi."
+) {
+  const pesan = String(err?.message || "").toLowerCase();
+
+  if (
+    /email.*(sudah|terdaftar|digunakan)|already registered|already exists|email.*exists|email.*in use/.test(
+      pesan
+    )
+  ) {
+    return "Email ini sudah digunakan oleh akun lain. Gunakan email yang berbeda.";
+  }
+
+  if (
+    /value is not a valid email|email address|email.*valid|valid.*email|@-sign/.test(
+      pesan
+    )
+  ) {
+    return "Format email belum benar. Periksa kembali email yang dimasukkan.";
+  }
+
+  if (
+    /otp|kode verifikasi|verification code|kode.*tidak valid|kode.*salah|expired/.test(
+      pesan
+    )
+  ) {
+    return "Kode OTP salah atau sudah kedaluwarsa. Periksa kembali kode di email.";
+  }
+
+  if (
+    /kata sandi lama|password lama|current password|incorrect password|wrong password|invalid password/.test(
+      pesan
+    )
+  ) {
+    return "Kata sandi lama yang kamu masukkan belum benar.";
+  }
+
+  if (
+    /tidak dapat terhubung|network|failed to fetch|fetch failed/.test(
+      pesan
+    )
+  ) {
+    return "Koneksi sedang bermasalah. Periksa internet lalu coba lagi.";
+  }
+
+  return fallback;
 }
 
 export default function Akun() {
@@ -48,6 +112,7 @@ export default function Akun() {
   const [u, setU] = useState(null);
   const [galat, setGalat] = useState("");
   const [umum, setUmum] = useState("");
+
   const [kirimProfil, setKirimProfil] = useState(false);
   const [kirimFoto, setKirimFoto] = useState(false);
   const [kirimSandi, setKirimSandi] = useState(false);
@@ -59,13 +124,13 @@ export default function Akun() {
 
   const [emailOtp, setEmailOtp] = useState(false);
   const [emailKode, setEmailKode] = useState("");
-  const [kirimEmailOtp, setKirimEmailOtp] = useState(false);
   const [verifikasiEmail, setVerifikasiEmail] = useState(false);
 
   const [passwordOtp, setPasswordOtp] = useState(false);
   const [passwordKode, setPasswordKode] = useState("");
-  const [kirimPasswordOtp, setKirimPasswordOtp] = useState(false);
+
   const [menuFoto, setMenuFoto] = useState(false);
+  const [konfirmasiHapusFoto, setKonfirmasiHapusFoto] = useState(false);
   const [lihatFoto, setLihatFoto] = useState(false);
   const [halamanAkun, setHalamanAkun] = useState("utama");
 
@@ -77,6 +142,7 @@ export default function Akun() {
 
   const [bukaKamera, setBukaKamera] = useState(false);
   const [errorKamera, setErrorKamera] = useState("");
+
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
@@ -91,7 +157,14 @@ export default function Akun() {
           email: data.email || "",
         });
       })
-      .catch((e) => setGalat(e.message));
+      .catch((e) => {
+        setGalat(
+          pesanRamahAkun(
+            e,
+            "Informasi akun belum dapat dimuat. Silakan muat ulang halaman."
+          )
+        );
+      });
   }, []);
 
   useEffect(() => {
@@ -122,6 +195,7 @@ export default function Akun() {
         }
 
         streamRef.current = stream;
+
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           await videoRef.current.play();
@@ -139,6 +213,7 @@ export default function Akun() {
 
     return () => {
       aktif = false;
+
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
@@ -151,6 +226,11 @@ export default function Akun() {
       ...sebelumnya,
       [k]: e.target.value,
     }));
+
+    setErrorProfil((sebelumnya) => ({
+      ...sebelumnya,
+      [k]: "",
+    }));
   };
 
   const ubahSandiInput = (k) => (e) => {
@@ -158,45 +238,77 @@ export default function Akun() {
       ...sebelumnya,
       [k]: e.target.value,
     }));
+
+    setG((sebelumnya) => ({
+      ...sebelumnya,
+      [k]: "",
+    }));
   };
 
   const simpanProfil = async (e) => {
     e.preventDefault();
 
     const x = {};
-    if (profil.nama.trim().length < 2) {
-      x.nama = "Nama minimal 2 karakter.";
+
+    if (halamanAkun === "nama") {
+      if (profil.nama.trim().length < 2) {
+        x.nama = "Nama minimal 2 karakter.";
+      }
     }
-    if (!profil.email.trim()) {
-      x.email = "Email wajib diisi.";
+
+    if (halamanAkun === "email") {
+      const emailBaru = profil.email.trim().toLowerCase();
+      const emailLama = (u.email || "").trim().toLowerCase();
+
+      if (!emailBaru) {
+        x.email = "Email baru wajib diisi.";
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailBaru)) {
+        x.email = "Format email belum benar. Contoh: nama@email.com.";
+      } else if (emailBaru === emailLama) {
+        x.email = "Email baru harus berbeda dari email yang sedang digunakan.";
+      }
     }
 
     setErrorProfil(x);
     setUmum("");
+
     if (Object.keys(x).length) return;
 
     setKirimProfil(true);
-    try {
-      const emailBaru = profil.email.trim().toLowerCase();
-      const emailLama = (u.email || "").trim().toLowerCase();
 
-      if (emailBaru !== emailLama) {
+    try {
+      if (halamanAkun === "email") {
+        const emailBaru = profil.email.trim().toLowerCase();
+
         await auth.otpEmailMinta(profil.nama.trim(), emailBaru);
+
         setEmailOtp(true);
         setEmailKode("");
+
         toast("Kode OTP dikirim ke email baru. Periksa kotak masuk email.");
       } else {
         const hasil = await auth.ubahProfil(profil.nama.trim());
+
         setU(hasil);
         perbaruiSesi(hasil);
+
         setProfil({
           nama: hasil.nama || "",
           email: hasil.email || "",
         });
+
         toast("Nama profil berhasil diperbarui.");
+        setHalamanAkun("utama");
       }
     } catch (err) {
-      setUmum(err.message);
+      setUmum(
+        pesanRamahAkun(
+          err,
+          halamanAkun === "email"
+            ? "Kode OTP belum dapat dikirim. Periksa kembali email dan coba lagi."
+            : "Nama belum berhasil diperbarui. Silakan coba lagi."
+        )
+      );
     } finally {
       setKirimProfil(false);
     }
@@ -205,8 +317,8 @@ export default function Akun() {
   const verifikasiEmailBaru = async (e) => {
     e.preventDefault();
 
-    if (!emailKode.trim()) {
-      setUmum("Masukkan kode OTP dari email baru.");
+    if (!/^\d{6}$/.test(emailKode)) {
+      setUmum("Kode OTP harus terdiri dari 6 angka.");
       return;
     }
 
@@ -215,36 +327,48 @@ export default function Akun() {
 
     try {
       const hasil = await auth.otpEmailVerifikasi(
-        profil.email.trim(),
-        emailKode.trim()
+        profil.email.trim().toLowerCase(),
+        emailKode
       );
 
       setU(hasil);
       perbaruiSesi(hasil);
+
       setProfil({
         nama: hasil.nama || "",
         email: hasil.email || "",
       });
+
       setEmailOtp(false);
       setEmailKode("");
+
       toast("Email dan nama profil berhasil diperbarui.");
       setHalamanAkun("utama");
     } catch (err) {
-      setUmum(err.message);
+      setUmum(
+        pesanRamahAkun(
+          err,
+          "Email belum berhasil diverifikasi. Periksa kode OTP dan coba lagi."
+        )
+      );
     } finally {
       setVerifikasiEmail(false);
     }
   };
+
   const pilihFoto = (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
+
     if (!file) return;
+
     setMenuFoto(false);
 
     if (!FORMAT_FOTO.includes(file.type)) {
       toast("Format foto harus JPG, PNG, atau WEBP.");
       return;
     }
+
     if (file.size > MAKS_FOTO_MB * 1024 * 1024) {
       toast(`Ukuran foto maksimal ${MAKS_FOTO_MB} MB.`);
       return;
@@ -264,6 +388,7 @@ export default function Akun() {
 
   const jepretKamera = () => {
     const video = videoRef.current;
+
     if (!video || !video.videoWidth) {
       setErrorKamera("Kamera belum siap. Coba beberapa saat lagi.");
       return;
@@ -274,23 +399,27 @@ export default function Akun() {
     canvas.height = video.videoHeight;
     canvas.getContext("2d").drawImage(video, 0, 0);
 
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        setErrorKamera("Gagal mengambil foto dari kamera.");
-        return;
-      }
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          setErrorKamera("Gagal mengambil foto dari kamera.");
+          return;
+        }
 
-      const file = new File([blob], "foto-kamera.jpg", {
-        type: "image/jpeg",
-      });
+        const file = new File([blob], "foto-kamera.jpg", {
+          type: "image/jpeg",
+        });
 
-      setBukaKamera(false);
-      setFotoSumber(URL.createObjectURL(file));
-      setCrop({ x: 0, y: 0 });
-      setZoom(1);
-      setAreaCrop(null);
-      setBukaEditor(true);
-    }, "image/jpeg", 0.92);
+        setBukaKamera(false);
+        setFotoSumber(URL.createObjectURL(file));
+        setCrop({ x: 0, y: 0 });
+        setZoom(1);
+        setAreaCrop(null);
+        setBukaEditor(true);
+      },
+      "image/jpeg",
+      0.92
+    );
   };
 
   const simpanFoto = async () => {
@@ -305,10 +434,12 @@ export default function Akun() {
     try {
       const file = await buatHasilCrop(fotoSumber, areaCrop);
       const hasil = await auth.fotoProfil(file);
+
       setU(hasil);
       perbaruiSesi(hasil);
       setBukaEditor(false);
       setFotoSumber("");
+
       toast("Foto profil berhasil diperbarui.");
     } catch (err) {
       setUmum(err.message || "Gagal menyimpan foto profil.");
@@ -319,15 +450,18 @@ export default function Akun() {
 
   const hapusFoto = async () => {
     if (!u?.foto_profil) return;
-    if (!window.confirm("Hapus foto profil?")) return;
 
     setKirimFoto(true);
+
     try {
       const hasil = await auth.hapusFotoProfil();
+
       setU(hasil);
       perbaruiSesi(hasil);
       setMenuFoto(false);
       setLihatFoto(false);
+      setKonfirmasiHapusFoto(false);
+
       toast("Foto profil berhasil dihapus.");
     } catch (err) {
       setUmum(err.message || "Gagal menghapus foto profil.");
@@ -335,6 +469,7 @@ export default function Akun() {
       setKirimFoto(false);
     }
   };
+
   const simpanSandi = async (e) => {
     e.preventDefault();
     setUmum("");
@@ -350,11 +485,18 @@ export default function Akun() {
 
       try {
         await auth.otpPasswordMinta(f.lama);
+
         setPasswordOtp(true);
         setPasswordKode("");
+
         toast("OTP dikirim ke email akun Anda. Periksa kotak masuk email.");
       } catch (err) {
-        setUmum(err.message);
+        setUmum(
+          pesanRamahAkun(
+            err,
+            "Kode OTP belum dapat dikirim. Periksa kata sandi lama dan coba lagi."
+          )
+        );
       } finally {
         setKirimSandi(false);
       }
@@ -364,45 +506,61 @@ export default function Akun() {
 
     const x = {};
 
-    if (!passwordKode.trim()) {
-      x.kode = "Kode OTP wajib diisi.";
+    if (!/^\d{6}$/.test(passwordKode)) {
+      x.kode = "Kode OTP harus terdiri dari 6 angka.";
     }
+
     if (f.baru.length < 8) {
       x.baru = "Kata sandi baru minimal 8 karakter.";
     } else if (f.baru.length > 72) {
       x.baru = "Kata sandi baru maksimal 72 karakter.";
     }
+
     if (f.baru === f.lama) {
       x.baru = "Kata sandi baru tidak boleh sama dengan kata sandi lama.";
     }
+
     if (f.ulang !== f.baru) {
       x.ulang = "Konfirmasi kata sandi tidak sama.";
     }
 
     setG(x);
+
     if (Object.keys(x).length) return;
 
     setKirimSandi(true);
 
     try {
-      await auth.otpPasswordVerifikasi(f.baru, passwordKode.trim());
+      await auth.otpPasswordVerifikasi(f.baru, passwordKode);
+
       setF({ lama: "", baru: "", ulang: "" });
       setPasswordKode("");
       setPasswordOtp(false);
+
       toast("Kata sandi berhasil diubah.");
+      setHalamanAkun("utama");
     } catch (err) {
-      setUmum(err.message);
+      setUmum(
+        pesanRamahAkun(
+          err,
+          "Kata sandi belum berhasil diubah. Periksa kembali kode OTP dan coba lagi."
+        )
+      );
     } finally {
       setKirimSandi(false);
     }
   };
+
   const urlFoto = u?.foto_profil
     ? `${API_URL}/uploads/${u.foto_profil}`
     : "";
 
   return (
     <Portal aktif="/akun" krumb="Akun saya">
-      <Judul judul="Akun saya" sub="Kelola informasi profil dan keamanan akun." />
+      <Judul
+        judul="Akun saya"
+        sub="Kelola informasi profil dan keamanan akun."
+      />
 
       <Alert>{galat}</Alert>
       <Alert>{umum}</Alert>
@@ -412,14 +570,28 @@ export default function Akun() {
       {u && (
         <>
           <section className="kartu">
-            <div className="aksi" style={{ alignItems: "center", flexWrap: "wrap" }}>
-              <div style={{ position: "relative", width: 76, height: 76, flexShrink: 0 }}>
+            <div
+              className="aksi"
+              style={{ alignItems: "center", flexWrap: "wrap" }}
+            >
+              <div
+                style={{
+                  position: "relative",
+                  width: 76,
+                  height: 76,
+                  flexShrink: 0,
+                }}
+              >
                 {urlFoto ? (
                   <img
                     src={urlFoto}
                     alt="Foto profil"
                     className="avatar"
-                    style={{ width: 76, height: 76, objectFit: "cover" }}
+                    style={{
+                      width: 76,
+                      height: 76,
+                      objectFit: "cover",
+                    }}
                   />
                 ) : (
                   <span
@@ -453,7 +625,19 @@ export default function Akun() {
                     fontSize: 15,
                   }}
                 >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M4 7h3l2-3h6l2 3h3v13H4z" />
+                    <circle cx="12" cy="13" r="4" />
+                  </svg>
                 </button>
 
                 {menuFoto && (
@@ -481,11 +665,13 @@ export default function Akun() {
                         color: "#183d2d",
                       }}
                     >
-                      <div style={{
-                        fontSize: 17,
-                        fontWeight: 700,
-                        marginBottom: 14,
-                      }}>
+                      <div
+                        style={{
+                          fontSize: 17,
+                          fontWeight: 700,
+                          marginBottom: 14,
+                        }}
+                      >
                         Foto profil
                       </div>
 
@@ -502,8 +688,20 @@ export default function Akun() {
                           fontWeight: 500,
                         }}
                       >
-                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>
-                          <span>Pilih foto dari perangkat</span>
+                        <svg
+                          width="23"
+                          height="23"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M4 7h3l2-3h6l2 3h3v13H4z" />
+                          <circle cx="12" cy="13" r="4" />
+                        </svg>
+                        <span>Pilih foto dari perangkat</span>
                       </label>
 
                       <input
@@ -538,8 +736,20 @@ export default function Akun() {
                           textAlign: "left",
                         }}
                       >
-                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>
-                          <span>Ambil foto dengan kamera</span>
+                        <svg
+                          width="23"
+                          height="23"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M4 7h3l2-3h6l2 3h3v13H4z" />
+                          <circle cx="12" cy="13" r="4" />
+                        </svg>
+                        <span>Ambil foto dengan kamera</span>
                       </button>
 
                       {urlFoto && (
@@ -566,13 +776,28 @@ export default function Akun() {
                               textAlign: "left",
                             }}
                           >
-                          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-                          <span>Lihat foto</span>
+                            <svg
+                              width="23"
+                              height="23"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            <span>Lihat foto</span>
                           </button>
 
                           <button
                             type="button"
-                            onClick={hapusFoto}
+                            onClick={() => {
+                              setMenuFoto(false);
+                              setKonfirmasiHapusFoto(true);
+                            }}
                             style={{
                               display: "flex",
                               alignItems: "center",
@@ -589,8 +814,19 @@ export default function Akun() {
                               textAlign: "left",
                             }}
                           >
-                          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>
-                          <span>Hapus foto</span>
+                            <svg
+                              width="23"
+                              height="23"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" />
+                            </svg>
+                            <span>Hapus foto</span>
                           </button>
                         </>
                       )}
@@ -617,7 +853,10 @@ export default function Akun() {
 
               <div style={{ minWidth: 0, flex: 1 }}>
                 <h3 style={{ margin: 0 }}>{u.nama}</h3>
-                <p className="kecil" style={{ margin: 0, overflowWrap: "anywhere" }}>
+                <p
+                  className="kecil"
+                  style={{ margin: 0, overflowWrap: "anywhere" }}
+                >
                   {u.email}
                 </p>
                 <p className="kecil" style={{ margin: "4px 0 0" }}>
@@ -630,12 +869,20 @@ export default function Akun() {
               JPG, PNG, atau WEBP. Maksimal {MAKS_FOTO_MB} MB.
             </p>
 
-            <div className="siklus" style={{ marginTop: "1rem", paddingBottom: 0, borderBottom: 0 }}>
+            <div
+              className="siklus"
+              style={{
+                marginTop: "1rem",
+                paddingBottom: 0,
+                borderBottom: 0,
+              }}
+            >
               <div className="tanggal" style={{ marginTop: 0 }}>
                 <div>
                   <small>Peran</small>
                   <b>{admin ? "Admin" : "Petani"}</b>
                 </div>
+
                 {!admin && (
                   <div>
                     <small>Paket</small>
@@ -650,126 +897,332 @@ export default function Akun() {
             </div>
           </section>
 
-                    {halamanAkun === "utama" ? (
+          {halamanAkun === "utama" ? (
             <section className="kartu" style={{ marginTop: "1rem" }}>
               <h2>Pengaturan Akun</h2>
-              <p className="kecil">Pilih informasi akun yang ingin diubah.</p>
+              <p className="kecil">
+                Pilih informasi akun yang ingin diubah.
+              </p>
 
-              <button type="button" className="btn sekunder primerpenuh" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", textAlign: "left" }} onClick={() => { setProfil({ nama: u.nama || "", email: u.email || "" }); setErrorProfil({}); setHalamanAkun("nama"); }}>
+              <button
+                type="button"
+                className="btn sekunder primerpenuh"
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  textAlign: "left",
+                }}
+                onClick={() => {
+                  setProfil({ nama: u.nama || "", email: u.email || "" });
+                  setErrorProfil({});
+                  setUmum("");
+                  setHalamanAkun("nama");
+                }}
+              >
                 <span style={{ fontWeight: 700 }}>Ubah Nama</span>
-
-                <small style={{ fontWeight: 400, textAlign: "right" }}>{u.nama || "Belum ada nama"}</small>
+                <small style={{ fontWeight: 400, textAlign: "right" }}>
+                  {u.nama || "Belum ada nama"}
+                </small>
               </button>
 
-              <button type="button" className="btn sekunder primerpenuh" style={{ marginTop: "0.75rem", display: "flex", justifyContent: "space-between", alignItems: "center", textAlign: "left" }} onClick={() => { setProfil({ nama: u.nama || "", email: u.email || "" }); setErrorProfil({}); setEmailOtp(false); setEmailKode(""); setHalamanAkun("email"); }}>
+              <button
+                type="button"
+                className="btn sekunder primerpenuh"
+                style={{
+                  marginTop: "0.75rem",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  textAlign: "left",
+                }}
+                onClick={() => {
+                  setProfil({ nama: u.nama || "", email: "" });
+                  setErrorProfil({});
+                  setUmum("");
+                  setEmailOtp(false);
+                  setEmailKode("");
+                  setHalamanAkun("email");
+                }}
+              >
                 <span style={{ fontWeight: 700 }}>Ubah Email</span>
-
-                <small style={{ fontWeight: 400, textAlign: "right" }}>{u.email || "Belum ada email"}</small>
+                <small style={{ fontWeight: 400, textAlign: "right" }}>
+                  {u.email || "Belum ada email"}
+                </small>
               </button>
 
-              <button type="button" className="btn sekunder primerpenuh" style={{ marginTop: "0.75rem" }} onClick={() => { setF({ lama: "", baru: "", ulang: "" }); setG({}); setPasswordOtp(false); setPasswordKode(""); setHalamanAkun("password"); }}>
+              <button
+                type="button"
+                className="btn sekunder primerpenuh"
+                style={{ marginTop: "0.75rem" }}
+                onClick={() => {
+                  setF({ lama: "", baru: "", ulang: "" });
+                  setG({});
+                  setUmum("");
+                  setPasswordOtp(false);
+                  setPasswordKode("");
+                  setHalamanAkun("password");
+                }}
+              >
                 Ubah Kata Sandi
               </button>
             </section>
           ) : halamanAkun === "nama" ? (
-            <form className="kartu" onSubmit={simpanProfil} noValidate style={{ marginTop: "1rem" }}>
-              <button type="button" className="btn sekunder" style={{ padding: "6px 12px", fontSize: 14, width: "fit-content", marginBottom: 12 }} onClick={() => setHalamanAkun("utama")}>&#8592; Kembali</button>
+            <form
+              className="kartu"
+              onSubmit={simpanProfil}
+              noValidate
+              style={{ marginTop: "1rem" }}
+            >
+              <button
+                type="button"
+                className="btn sekunder"
+                style={{
+                  padding: "6px 12px",
+                  fontSize: 14,
+                  width: "fit-content",
+                  marginBottom: 12,
+                }}
+                onClick={() => setHalamanAkun("utama")}
+              >
+                &#8592; Kembali
+              </button>
+
               <h2>Ubah Nama</h2>
+
               <Field label="Nama baru" error={errorProfil.nama}>
-                <input type="text" value={profil.nama} onChange={ubahProfilInput("nama")} placeholder="Masukkan nama baru" autoComplete="name" required />
+                <input
+                  type="text"
+                  value={profil.nama}
+                  onChange={ubahProfilInput("nama")}
+                  placeholder="Masukkan nama baru"
+                  autoComplete="name"
+                  required
+                />
               </Field>
+
               <button className="btn primerpenuh" disabled={kirimProfil}>
                 {kirimProfil ? "Menyimpan..." : "Simpan Nama"}
               </button>
             </form>
           ) : halamanAkun === "email" ? (
-            <form className="kartu" onSubmit={simpanProfil} noValidate style={{ marginTop: "1rem" }}>
-              <button type="button" className="btn sekunder" style={{ padding: "6px 12px", fontSize: 14, width: "fit-content", marginBottom: 12 }} onClick={() => { setHalamanAkun("utama"); setEmailOtp(false); setEmailKode(""); }}>&#8592; Kembali</button>
+            <form
+              className="kartu"
+              onSubmit={simpanProfil}
+              noValidate
+              style={{ marginTop: "1rem" }}
+            >
+              <button
+                type="button"
+                className="btn sekunder"
+                style={{
+                  padding: "6px 12px",
+                  fontSize: 14,
+                  width: "fit-content",
+                  marginBottom: 12,
+                }}
+                onClick={() => {
+                  setHalamanAkun("utama");
+                  setEmailOtp(false);
+                  setEmailKode("");
+                  setUmum("");
+                }}
+              >
+                &#8592; Kembali
+              </button>
+
               <h2>Ubah Email</h2>
-              <p className="kecil">Masukkan email baru. Kami akan mengirim kode OTP untuk verifikasi.</p>
+
+              <p className="kecil">
+                Email saat ini: <strong>{u.email}</strong>
+              </p>
+
+              <p className="kecil">
+                Masukkan email baru. Kami akan mengirim kode OTP untuk verifikasi.
+              </p>
+
               <Field label="Email baru" error={errorProfil.email}>
-                <input type="email" value={profil.email} onChange={ubahProfilInput("email")} placeholder="Masukkan email baru" autoComplete="email" required disabled={emailOtp} />
+                <input
+                  type="email"
+                  value={profil.email}
+                  onChange={ubahProfilInput("email")}
+                  placeholder="Masukkan email baru"
+                  autoComplete="email"
+                  required
+                  disabled={emailOtp}
+                />
               </Field>
 
               {!emailOtp ? (
-                <button className="btn primerpenuh" disabled={kirimProfil}>
+                <button
+                  className="btn primerpenuh"
+                  disabled={kirimProfil}
+                >
                   {kirimProfil ? "Mengirim OTP..." : "Kirim Kode OTP"}
                 </button>
               ) : (
                 <>
-                  <p className="kecil">Kode OTP sudah dikirim ke email baru. Periksa kotak masuk atau folder spam.</p>
+                  <p className="kecil">
+                    Kode OTP sudah dikirim ke email baru. Periksa kotak masuk
+                    atau folder spam.
+                  </p>
+
                   <Field label="Kode OTP">
-                    <input type="text" value={emailKode} onChange={(e) => setEmailKode(e.target.value)} placeholder="Masukkan kode OTP" autoComplete="one-time-code" />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={6}
+                      value={emailKode}
+                      onChange={(e) =>
+                        setEmailKode(
+                          e.target.value.replace(/\D/g, "").slice(0, 6)
+                        )
+                      }
+                      placeholder="Masukkan 6 angka OTP"
+                      autoComplete="one-time-code"
+                    />
                   </Field>
-                  <button type="button" className="btn primerpenuh" onClick={verifikasiEmailBaru} disabled={verifikasiEmail}>
-                    {verifikasiEmail ? "Memverifikasi..." : "Verifikasi OTP dan Simpan Email"}
+
+                  <button
+                    type="button"
+                    className="btn primerpenuh"
+                    onClick={verifikasiEmailBaru}
+                    disabled={verifikasiEmail}
+                  >
+                    {verifikasiEmail
+                      ? "Memverifikasi..."
+                      : "Verifikasi OTP dan Simpan Email"}
                   </button>
-                  <button type="button" className="btn sekunder" onClick={() => { setEmailOtp(false); setEmailKode(""); }}>
+
+                  <button
+                    type="button"
+                    className="btn sekunder"
+                    onClick={() => {
+                      setEmailOtp(false);
+                      setEmailKode("");
+                      setUmum("");
+                    }}
+                  >
                     Batal
                   </button>
                 </>
               )}
             </form>
-          ) : halamanAkun === "password" ? (<form className="kartu" onSubmit={simpanSandi} noValidate style={{ marginTop: "1rem" }}>
-              <button type="button" className="btn sekunder" style={{ padding: "6px 12px", fontSize: 14, width: "fit-content", marginBottom: 12 }} onClick={() => setHalamanAkun("utama")}>&#8592; Kembali</button>
-            <h2>Ubah Kata Sandi</h2>
-
-            <Field label="Kata sandi lama" error={g.lama}>
-              <InputSandi
-                value={f.lama}
-                onChange={ubahSandiInput("lama")}
-                placeholder="Kata sandi saat ini"
-                autoComplete="current-password"
-                disabled={passwordOtp}
-              />
-            </Field>
-
-            {!passwordOtp ? (
-              <button className="btn primerpenuh" disabled={kirimSandi}>
-                {kirimSandi ? "Mengirim OTP..." : "Kirim OTP ke Email"}
+          ) : halamanAkun === "password" ? (
+            <form
+              className="kartu"
+              onSubmit={simpanSandi}
+              noValidate
+              style={{ marginTop: "1rem" }}
+            >
+              <button
+                type="button"
+                className="btn sekunder"
+                style={{
+                  padding: "6px 12px",
+                  fontSize: 14,
+                  width: "fit-content",
+                  marginBottom: 12,
+                }}
+                onClick={() => setHalamanAkun("utama")}
+              >
+                &#8592; Kembali
               </button>
-            ) : (
-              <>
-                <p className="kecil">OTP sudah dikirim ke email akun Anda. Masukkan kode untuk melanjutkan.</p>
 
-                <Field label="Kode OTP">
-                  <input
-                    type="text"
-                    value={passwordKode}
-                    onChange={(e) => setPasswordKode(e.target.value)}
-                    placeholder="Masukkan kode OTP"
-                    autoComplete="one-time-code"
-                  />
-                </Field>
+              <h2>Ubah Kata Sandi</h2>
 
-                <Field label="Kata sandi baru" error={g.baru} hint="Minimal 8 karakter.">
-                  <InputSandi
-                    value={f.baru}
-                    onChange={ubahSandiInput("baru")}
-                    placeholder="Kata sandi baru"
-                    autoComplete="new-password"
-                  />
-                </Field>
+              <Field label="Kata sandi lama" error={g.lama}>
+                <InputSandi
+                  value={f.lama}
+                  onChange={ubahSandiInput("lama")}
+                  placeholder="Kata sandi saat ini"
+                  autoComplete="current-password"
+                  disabled={passwordOtp}
+                />
+              </Field>
 
-                <Field label="Konfirmasi kata sandi baru" error={g.ulang}>
-                  <InputSandi
-                    value={f.ulang}
-                    onChange={ubahSandiInput("ulang")}
-                    placeholder="Ulangi kata sandi baru"
-                    autoComplete="new-password"
-                  />
-                </Field>
-
-                <button className="btn primerpenuh" disabled={kirimSandi}>
-                  {kirimSandi ? "Memverifikasi..." : "Verifikasi OTP dan Ubah Kata Sandi"}
+              {!passwordOtp ? (
+                <button
+                  className="btn primerpenuh"
+                  disabled={kirimSandi}
+                >
+                  {kirimSandi ? "Mengirim OTP..." : "Kirim OTP ke Email"}
                 </button>
+              ) : (
+                <>
+                  <p className="kecil">
+                    OTP sudah dikirim ke email akun Anda. Masukkan kode untuk
+                    melanjutkan.
+                  </p>
 
-                <button type="button" className="btn sekunder" onClick={() => { setPasswordOtp(false); setPasswordKode(""); setF({ lama: "", baru: "", ulang: "" }); }}>
-                  Batal
-                </button>
-              </>
-            )}
-          </form>
+                  <Field label="Kode OTP" error={g.kode}>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={6}
+                      value={passwordKode}
+                      onChange={(e) =>
+                        setPasswordKode(
+                          e.target.value.replace(/\D/g, "").slice(0, 6)
+                        )
+                      }
+                      placeholder="Masukkan 6 angka OTP"
+                      autoComplete="one-time-code"
+                    />
+                  </Field>
+
+                  <Field
+                    label="Kata sandi baru"
+                    error={g.baru}
+                    hint="Minimal 8 karakter."
+                  >
+                    <InputSandi
+                      value={f.baru}
+                      onChange={ubahSandiInput("baru")}
+                      placeholder="Kata sandi baru"
+                      autoComplete="new-password"
+                    />
+                  </Field>
+
+                  <Field
+                    label="Konfirmasi kata sandi baru"
+                    error={g.ulang}
+                  >
+                    <InputSandi
+                      value={f.ulang}
+                      onChange={ubahSandiInput("ulang")}
+                      placeholder="Ulangi kata sandi baru"
+                      autoComplete="new-password"
+                    />
+                  </Field>
+
+                  <button
+                    className="btn primerpenuh"
+                    disabled={kirimSandi}
+                  >
+                    {kirimSandi
+                      ? "Memverifikasi..."
+                      : "Verifikasi OTP dan Ubah Kata Sandi"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn sekunder"
+                    onClick={() => {
+                      setPasswordOtp(false);
+                      setPasswordKode("");
+                      setF({ lama: "", baru: "", ulang: "" });
+                      setG({});
+                      setUmum("");
+                    }}
+                  >
+                    Batal
+                  </button>
+                </>
+              )}
+            </form>
           ) : null}
         </>
       )}
@@ -793,8 +1246,19 @@ export default function Akun() {
             onClick={() => setLihatFoto(false)}
             style={{ position: "absolute", top: 20, right: 20 }}
           >
-                  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>
+            <svg
+              width="23"
+              height="23"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
+              <path d="m18 6-12 12M6 6l12 12" />
+            </svg>
           </button>
+
           <img
             src={urlFoto}
             alt="Foto profil ukuran besar"
@@ -808,6 +1272,7 @@ export default function Akun() {
           />
         </div>
       )}
+
       {bukaEditor && fotoSumber && (
         <div
           style={{
@@ -822,12 +1287,29 @@ export default function Akun() {
         >
           <section
             className="kartu"
-            style={{ width: "min(100%, 480px)", maxHeight: "95vh", overflowY: "auto" }}
+            style={{
+              width: "min(100%, 480px)",
+              maxHeight: "95vh",
+              overflowY: "auto",
+            }}
           >
             <h2 style={{ marginTop: 0 }}>Atur Foto Profil</h2>
-            <p className="kecil">Geser foto untuk mengatur posisi. Gunakan zoom untuk memperbesar atau memperkecil.</p>
 
-            <div style={{ position: "relative", width: "100%", height: 300, background: "#222", overflow: "hidden", borderRadius: 12 }}>
+            <p className="kecil">
+              Geser foto untuk mengatur posisi. Gunakan zoom untuk
+              memperbesar atau memperkecil.
+            </p>
+
+            <div
+              style={{
+                position: "relative",
+                width: "100%",
+                height: 300,
+                background: "#222",
+                overflow: "hidden",
+                borderRadius: 12,
+              }}
+            >
               <Cropper
                 image={fotoSumber}
                 crop={crop}
@@ -866,6 +1348,7 @@ export default function Akun() {
               >
                 Batal
               </button>
+
               <button
                 type="button"
                 className="btn primer"
@@ -891,17 +1374,34 @@ export default function Akun() {
             padding: "1rem",
           }}
         >
-          <section className="kartu" style={{ width: "min(100%, 480px)" }}>
-            <h2 style={{ marginTop: 0 }}>Ambil Foto dengan Kamera</h2>
+          <section
+            className="kartu"
+            style={{ width: "min(100%, 480px)" }}
+          >
+            <h2 style={{ marginTop: 0 }}>
+              Ambil Foto dengan Kamera
+            </h2>
+
             <video
               ref={videoRef}
               autoPlay
               muted
               playsInline
-              style={{ width: "100%", maxHeight: 360, background: "#222", borderRadius: 12, objectFit: "cover" }}
+              style={{
+                width: "100%",
+                maxHeight: 360,
+                background: "#222",
+                borderRadius: 12,
+                objectFit: "cover",
+              }}
             />
+
             <Alert>{errorKamera}</Alert>
-            <div className="aksi" style={{ marginTop: "1rem", flexWrap: "wrap" }}>
+
+            <div
+              className="aksi"
+              style={{ marginTop: "1rem", flexWrap: "wrap" }}
+            >
               <button
                 type="button"
                 className="btn sekunder"
@@ -909,6 +1409,7 @@ export default function Akun() {
               >
                 Batal
               </button>
+
               <button
                 type="button"
                 className="btn primer"
@@ -916,6 +1417,64 @@ export default function Akun() {
                 disabled={!!errorKamera}
               >
                 Ambil Foto
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {konfirmasiHapusFoto && (
+        <div
+          onClick={() =>
+            !kirimFoto && setKonfirmasiHapusFoto(false)
+          }
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 10003,
+            background: "rgba(0,0,0,.45)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <section
+            className="kartu"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "min(100%, 400px)",
+              padding: "1.5rem",
+              borderRadius: 18,
+            }}
+          >
+            <h2 style={{ marginTop: 0 }}>Hapus foto profil?</h2>
+
+            <p className="kecil" style={{ lineHeight: 1.6 }}>
+              Foto profil kamu akan dihapus dan kembali menggunakan foto
+              profil default. Kamu yakin ingin melanjutkan?
+            </p>
+
+            <div
+              className="aksi"
+              style={{ marginTop: "1.25rem", flexWrap: "wrap" }}
+            >
+              <button
+                type="button"
+                className="btn sekunder"
+                onClick={() => setKonfirmasiHapusFoto(false)}
+                disabled={kirimFoto}
+              >
+                Batal
+              </button>
+
+              <button
+                type="button"
+                className="btn bahaya"
+                onClick={hapusFoto}
+                disabled={kirimFoto}
+              >
+                {kirimFoto ? "Menghapus..." : "Hapus foto"}
               </button>
             </div>
           </section>
@@ -932,12 +1491,3 @@ export default function Akun() {
     </Portal>
   );
 }
-
-
-
-
-
-
-
-
-

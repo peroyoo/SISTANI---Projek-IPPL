@@ -1,8 +1,8 @@
-
+﻿
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/Auth.jsx";
 import { auth } from "../api/index.js";
-import { go, Alert, Field } from "./ui.jsx";
+import { go, Alert, Field, InputSandi } from "./ui.jsx";
 
 export function FormOtp() {
   const { verifikasiOtp } = useAuth();
@@ -12,6 +12,7 @@ export function FormOtp() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [konfirmasi, setKonfirmasi] = useState("");
+
   const [kode, setKode] = useState("");
   const [ingat, setIngat] = useState(true);
   const [pesan, setPesan] = useState("");
@@ -111,22 +112,22 @@ export function FormOtp() {
           </Field>
 
           <Field label="Password">
-            <input
-              type="password"
+            <InputSandi
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Minimal 8 karakter"
+              autoComplete="new-password"
               minLength={8}
               required
             />
           </Field>
 
           <Field label="Konfirmasi password">
-            <input
-              type="password"
+            <InputSandi
               value={konfirmasi}
               onChange={(e) => setKonfirmasi(e.target.value)}
               placeholder="Ulangi password"
+              autoComplete="new-password"
               required
             />
           </Field>
@@ -157,11 +158,23 @@ export function FormOtp() {
             />
           </Field>
 
-          <label>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              margin: "8px 0 16px",
+              lineHeight: 1.2,
+            }}
+          >
             <input
               type="checkbox"
               checked={ingat}
               onChange={(e) => setIngat(e.target.checked)}
+              style={{
+                margin: 0,
+                flexShrink: 0,
+              }}
             />
             Ingat saya
           </label>
@@ -217,7 +230,11 @@ export function FormMasukPetani() {
     setMemuat(true);
 
     try {
-      const s = await masukPetani(email.trim().toLowerCase(), password, ingat);
+      const s = await masukPetani(
+        email.trim().toLowerCase(),
+        password,
+        ingat
+      );
       go(s.role === "petani" ? "/beranda" : "/masuk");
     } catch (err) {
       setPesan(err.message || "Email atau password salah.");
@@ -257,12 +274,14 @@ export function FormMasukPetani() {
     }
 
     setMemuat(true);
+
     try {
       const hasil = await auth.lupaPasswordVerifikasi(
         email.trim().toLowerCase(),
         kode.trim(),
         passwordBaru
       );
+
       setModeLupa(false);
       setTahapLupa(1);
       setPassword("");
@@ -284,7 +303,11 @@ export function FormMasukPetani() {
 
         {tahapLupa === 1 ? (
           <>
-            <p>Masukkan email yang terdaftar. Kami akan mengirimkan kode OTP untuk mengatur ulang password.</p>
+            <p>
+              Masukkan email yang terdaftar. Kami akan mengirimkan kode OTP
+              untuk mengatur ulang password.
+            </p>
+
             <Field label="Alamat email">
               <input
                 type="email"
@@ -294,6 +317,7 @@ export function FormMasukPetani() {
                 required
               />
             </Field>
+
             <button type="submit" className="btn primer penuh" disabled={memuat}>
               {memuat ? "Mengirim..." : "Kirim kode OTP"}
             </button>
@@ -301,6 +325,7 @@ export function FormMasukPetani() {
         ) : (
           <>
             <p>Masukkan kode OTP dari email dan buat password baru.</p>
+
             <Field label="Kode OTP">
               <input
                 type="text"
@@ -312,25 +337,28 @@ export function FormMasukPetani() {
                 required
               />
             </Field>
+
             <Field label="Password baru">
-              <input
-                type="password"
+              <InputSandi
                 value={passwordBaru}
                 onChange={(e) => setPasswordBaru(e.target.value)}
                 placeholder="Minimal 8 karakter"
+                autoComplete="new-password"
                 minLength={8}
                 required
               />
             </Field>
+
             <Field label="Ulangi password baru">
-              <input
-                type="password"
+              <InputSandi
                 value={konfirmasi}
                 onChange={(e) => setKonfirmasi(e.target.value)}
                 placeholder="Ketik ulang password baru"
+                autoComplete="new-password"
                 required
               />
             </Field>
+
             <button type="submit" className="btn primer penuh" disabled={memuat}>
               {memuat ? "Menyimpan..." : "Simpan password baru"}
             </button>
@@ -359,6 +387,8 @@ export function FormMasukPetani() {
       <Field label="Alamat email">
         <input
           type="email"
+          name="username"
+          autoComplete="username"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Contoh: nama@gmail.com"
@@ -367,21 +397,41 @@ export function FormMasukPetani() {
       </Field>
 
       <Field label="Password">
-        <input
-          type="password"
+        <InputSandi
+          key={email}
+          name="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Masukkan password"
+          autoComplete="current-password"
+          kunciJikaAutofill
           required
         />
       </Field>
 
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px", margin: "8px 0 16px" }}>
-        <label style={{ display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "16px",
+          margin: "8px 0 16px",
+        }}
+      >
+        <label
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            margin: 0,
+            lineHeight: 1.2,
+          }}
+        >
           <input
             type="checkbox"
             checked={ingat}
             onChange={(e) => setIngat(e.target.checked)}
+            style={{ margin: 0, flexShrink: 0 }}
           />
           Ingat saya
         </label>
@@ -406,6 +456,7 @@ export function FormMasukPetani() {
     </form>
   );
 }
+
 export function FormAdmin() {
   const { masuk } = useAuth();
 
@@ -437,6 +488,8 @@ export function FormAdmin() {
       <Field label="Email admin">
         <input
           type="email"
+          name="username"
+          autoComplete="username"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -444,19 +497,35 @@ export function FormAdmin() {
       </Field>
 
       <Field label="Password">
-        <input
-          type="password"
+        <InputSandi
+          key={email}
+          name="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          placeholder="Masukkan password"
+          autoComplete="current-password"
+          kunciJikaAutofill
           required
         />
       </Field>
 
-      <label>
+      <label
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          margin: "8px 0 16px",
+          lineHeight: 1.2,
+        }}
+      >
         <input
           type="checkbox"
           checked={ingat}
           onChange={(e) => setIngat(e.target.checked)}
+          style={{
+            margin: 0,
+            flexShrink: 0,
+          }}
         />
         Ingat saya
       </label>

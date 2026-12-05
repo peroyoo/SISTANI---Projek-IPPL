@@ -6,7 +6,7 @@ import { rupiah } from "../lib/format.js";
 
 const FITUR = [
   { i: "tunas", t: "Cek Kerusakan Tanaman", d: "Deskripsikan kondisi tanaman Anda, sistem akan menganalisis kemungkinan penyebab kerusakan dan memberikan rekomendasi penanganan.", k: "Gratis untuk semua petani", href: "#/kerusakan" },
-  { i: "gambar", t: "Deteksi Penyakit Tanaman", d: "Unggah foto tanaman yang rusak untuk hasil diagnosis yang lebih akurat lewat analisis gambar AI.", k: "Fitur Premium", href: "#/deteksi" },
+  { i: "gambar", t: "Deteksi Penyakit Daun", d: "Unggah foto daun tanaman yang menunjukkan gejala penyakit untuk mendapatkan hasil diagnosis melalui analisis gambar AI.", k: "Fitur Premium", href: "#/deteksi" },
   { i: "riwayat", t: "Prediksi Waktu Panen", d: "Dapatkan estimasi waktu panen yang disesuaikan otomatis dengan jenis tanaman, jenis tanah, dan data cuaca terkini di lokasi kebun Anda.", k: "Otomatis & akurat", href: "#/beranda" },
   { i: "peta", t: "Catat Data Kebun", d: "Simpan jenis sayur, tanggal tanam, jenis tanah, dan lokasi setiap kebun, lengkap dengan riwayat perkiraan panennya.", k: "Rapi dan mudah dicari", href: "#/kebun" },
 ];
@@ -16,9 +16,9 @@ const LANGKAH = [
   ["03", "Panen tepat waktu", "Panen sesuai estimasi yang sudah disesuaikan kondisi lapangan, lalu lihat kembali riwayat kebun Anda kapan saja."],
 ];
 const FAQ = [
-  ["Apakah hasil diagnosis dari foto selalu akurat?", "Tidak selalu. Hasil adalah indikasi awal beserta tingkat keyakinan sistem. Jika keyakinan rendah, sistem akan memberi tahu dan menyarankan Anda berkonsultasi dengan penyuluh pertanian."],
+  ["Apakah hasil diagnosis dari foto daun selalu akurat?", "Tidak selalu. SISTANI menganalisis foto daun tanaman untuk mengenali indikasi penyakit. Hasil diagnosis merupakan indikasi awal beserta tingkat keyakinan sistem. Jika keyakinan rendah, sistem akan memberi tahu dan menyarankan Anda berkonsultasi dengan penyuluh pertanian."],
   ["Bagaimana cara kerja prediksi waktu panen?", "Sistem memadukan jenis sayur, jenis tanah, tanggal tanam, dan data cuaca di lokasi kebun (suhu, curah hujan, kelembapan) untuk memperkirakan umur panen beserta rentang tanggalnya."],
-  ["Apa bedanya paket Dasar dan Premium?", "Paket Dasar gratis untuk mengelola kebun, prediksi panen, dan laporan kerusakan lewat teks. Premium menambahkan deteksi penyakit dari foto dengan analisis gambar."],
+  ["Apa bedanya paket Dasar dan Premium?", "Paket Dasar gratis untuk mengelola kebun, prediksi panen, dan laporan kerusakan lewat teks. Premium menambahkan deteksi penyakit pada daun tanaman dari foto dengan analisis gambar."],
   ["Bagaimana proses upgrade ke Premium?", "Pilih paket di menu Premium, lakukan pembayaran, lalu kirim nomor referensi transaksi. Premium aktif setelah admin memverifikasi pembayaran Anda."],
 ];
 
@@ -52,7 +52,7 @@ export default function Landing() {
       <section className="hero">
         <div className="hero-teks">
           <h1>Bertani cerdas, panen berkualitas.</h1>
-          <p>Cukup dari ponsel, kita bisa tahu kapan waktu terbaik untuk panen dan kenapa tanaman sedang rusak tanpa perlu menebak-nebak lagi.</p>
+          <p>Cukup dari ponsel, kita bisa mengetahui perkiraan waktu panen dan mengenali indikasi penyakit pada tanaman tanpa perlu menebak-nebak lagi.</p>
           <a className="btn primer penuh-kecil" href={rumah}>{sesi ? "Buka portal" : "Coba Sekarang, Gratis"} <Ikon n="kanan" /></a>
         </div>
         <div className="hero-foto">
@@ -100,7 +100,13 @@ export default function Landing() {
               <li><Ikon n="centang" /> Catat data kebun: jenis tanaman, tanggal tanam, jenis tanah</li>
               <li><Ikon n="centang" /> Riwayat tanam dan perkiraan panen tersimpan rapi</li>
             </ul>
-            <a className="btn primer" href={rumah}>Kenali fitur pemantauan <Ikon n="kanan" /></a>
+            <a
+              className="btn primer"
+              href={rumah}
+              style={{ marginTop: "16px" }}
+            >
+              Kenali fitur pemantauan <Ikon n="kanan" />
+            </a>
           </div>
         </div>
       </section>
@@ -144,19 +150,19 @@ export default function Landing() {
           </article>
           <article className="kartu paket gelap">
             <div className="judul-kartu"><h3>Premium</h3><span className="lencana lime">PILIHAN PETANI</span></div>
-            <p>Untuk diagnosis kerusakan tanaman yang lebih akurat</p>
+            <p>Untuk diagnosis kerusakan daun tanaman yang lebih akurat</p>
             <div className="harga-besar">{rupiah(HARGA_PREMIUM_LANDING)}</div>
             <p className="kecil">per 30 hari · tanpa langganan otomatis</p>
             <a className="btn terang penuh" href={sesi?.role === "admin" ? "#/admin" : sesi ? "#/premium" : "#/masuk"}>Mulai berlangganan Premium <Ikon n="kanan" /></a>
             <ul className="daftar-centang" style={{ borderTop: 0, paddingTop: 0 }}>
               <li><Ikon n="centang" /> Semua fitur Petani Dasar</li>
-              <li><Ikon n="centang" /> Deteksi penyakit tanaman dari foto</li>
+              <li><Ikon n="centang" /> Deteksi penyakit daun tanaman dari foto</li>
               <li><Ikon n="centang" /> Hasil diagnosis lebih akurat (model AI klasifikasi gambar)</li>
               <li><Ikon n="centang" /> Rekomendasi penanganan lebih spesifik</li>
             </ul>
           </article>
         </div>
-        <p className="kecil" style={{ textAlign: "center", marginTop: "1.2rem" }}><Ikon n="perisai" kelas="kecil" /> Pembayaran diverifikasi admin · Tidak ada biaya tersembunyi</p>
+        <p className="kecil" style={{ textAlign: "center", marginTop: "1.2rem" }}><Ikon n="perisai" kelas="kecil" /> Pembayaran diproses otomatis melalui Midtrans · Tidak ada biaya tersembunyi</p>
       </section>
 
       <section className="bagian putih" id="faq">

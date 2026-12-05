@@ -24,6 +24,7 @@
       DATABASE_URL: postgresql+psycopg2://postgres:postgres@db:5432/sistani
     volumes:
       - ./sistani-backend/uploads:/app/uploads
+      - D:/SISTANI_MODELS:/app/models_pretrained:ro
 
   frontend:
     build: ./sistani-frontendd/sistani-frontend

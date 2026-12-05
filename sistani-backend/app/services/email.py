@@ -1,11 +1,12 @@
 """Mengirim kode OTP untuk akun SISTANI."""
 
 import smtplib
+import logging
 import ssl
 from email.message import EmailMessage
 
 from app.config import get_settings
-
+logger = logging.getLogger(__name__)
 
 class GagalKirimEmail(Exception):
     pass
@@ -66,6 +67,10 @@ Tim SISTANI
             server.send_message(pesan)
 
     except Exception as error:
+        logger.exception(
+            "Gagal mengirim OTP melalui SMTP. Jenis error: %s",
+            type(error).__name__,
+        )
         raise GagalKirimEmail(
             "Email OTP gagal dikirim. Periksa konfigurasi SMTP."
         ) from error

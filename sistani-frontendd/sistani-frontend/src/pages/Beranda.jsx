@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+﻿import { useCallback, useEffect, useState } from "react";
 import { kebun } from "../api/index.js";
 import { useAuth } from "../context/Auth.jsx";
 import { Alert, Ikon, Judul, Kosong, Memuat, Portal, go, toast } from "../components/ui.jsx";
-import { namaDepan, sapaan, tanggalPanjang, tanggalPendek } from "../lib/format.js";
+import { namaDepan, sapaan, tanggalPanjang, tanggalPendek, waktuWITA } from "../lib/format.js";
 
 const LABEL = { belum_waktunya: "Belum waktunya panen", siap_panen: "Siap dipanen", terlambat: "Lewat waktu panen" };
 const n1 = (n, d = 1) => (n == null ? "-" : Number(n).toLocaleString("id-ID", { maximumFractionDigits: d }));
@@ -23,7 +23,7 @@ function GarisTumbuh({ k, p }) {
 
 export default function Beranda() {
   const { sesi } = useAuth();
-  const [st, setSt] = useState({ memuat: true, galat: "", daftar: [], ringkas: {} });
+  const [st, setSt] = useState({ memuat: true, galat: "", daftar: [], ringkas: {}, tersimpan: {} });
   const [pilih, setPilih] = useState(null);
   const [sibuk, setSibuk] = useState(false);
 
@@ -31,12 +31,27 @@ export default function Beranda() {
     setSt((s) => ({ ...s, memuat: true, galat: "" }));
     try {
       const daftar = await kebun.daftar();
-      const hasil = await Promise.allSettled(daftar.map((k) => kebun.ringkasan(k.id)));
+      const hasil = await Promise.allSettled(daftar.map(async (k) => {
+        const [r, riw] = await Promise.all([
+          kebun.ringkasan(k.id),
+          kebun.riwayatPrediksi(k.id),
+        ]);
+        return { ringkas: r, tersimpan: riw?.[0] || null };
+      }));
       const ringkas = {};
-      hasil.forEach((h, i) => { if (h.status === "fulfilled") ringkas[daftar[i].id] = h.value; });
-      setSt({ memuat: false, galat: "", daftar, ringkas });
-      // kebun yang paling dekat panen jadi pilihan awal
-      const urut = daftar.filter((k) => ringkas[k.id]).sort((a, b) => ringkas[a.id].prediksi.sisa_hari - ringkas[b.id].prediksi.sisa_hari);
+      const tersimpan = {};
+      hasil.forEach((h, i) => {
+        if (h.status === "fulfilled") {
+          ringkas[daftar[i].id] = h.value.ringkas;
+          tersimpan[daftar[i].id] = h.value.tersimpan;
+        }
+      });
+      setSt({ memuat: false, galat: "", daftar, ringkas, tersimpan });
+      // Prioritaskan kebun yang belum terlambat panen
+      const tersedia = daftar.filter((k) => ringkas[k.id]);
+      const belumTerlambat = tersedia.filter((k) => ringkas[k.id].prediksi.status !== "terlambat");
+      const kandidat = belumTerlambat.length > 0 ? belumTerlambat : tersedia;
+      const urut = kandidat.sort((a, b) => ringkas[a.id].prediksi.sisa_hari - ringkas[b.id].prediksi.sisa_hari);
       setPilih((lama) => lama ?? (urut[0] || daftar[0] || {}).id ?? null);
     } catch (e) {
       setSt({ memuat: false, galat: e.message, daftar: [], ringkas: {} });
@@ -44,11 +59,45 @@ export default function Beranda() {
   }, []);
   useEffect(() => { muat(); }, [muat]);
 
+  const [pesanSimpan, setPesanSimpan] = useState({});
+
   const simpan = async () => {
+    if (pilih == null) return;
+    if (st.ringkas?.[pilih]?.prediksi?.status === "terlambat") {
+      toast("Masa perkiraan panen kebun ini sudah lewat. Perkiraan tidak dapat disimpan kembali.", "galat");
+      return;
+    }
     setSibuk(true);
     try {
-      await kebun.hitungPrediksi(pilih);
-      toast("Perkiraan disimpan ke riwayat.");
+      const sebelumnya = st.tersimpan?.[pilih];
+      const hasilBaru = await kebun.hitungPrediksi(pilih);
+
+      let pesan = "Perkiraan panen berhasil disimpan.";
+      if (sebelumnya?.tanggal_panen && hasilBaru?.tanggal_panen) {
+        const lama = sebelumnya.tanggal_panen;
+        const baru = hasilBaru.tanggal_panen;
+
+        if (baru < lama) {
+          pesan = `Perkiraan panen berubah menjadi lebih cepat, dari ${tanggalPendek(lama)} menjadi ${tanggalPendek(baru)}.`;
+        } else if (baru > lama) {
+          pesan = `Perkiraan panen berubah menjadi lebih lambat, dari ${tanggalPendek(lama)} menjadi ${tanggalPendek(baru)}.`;
+        } else {
+          pesan = `Perkiraan panen tidak berubah, tetap ${tanggalPendek(baru)}.`;
+        }
+      }
+
+      const [ringkasanBaru, riwayatBaru] = await Promise.all([
+        kebun.ringkasan(pilih),
+        kebun.riwayatPrediksi(pilih),
+      ]);
+
+      setSt((s) => ({
+        ...s,
+        ringkas: { ...s.ringkas, [pilih]: ringkasanBaru },
+        tersimpan: { ...s.tersimpan, [pilih]: riwayatBaru?.[0] || null },
+      }));
+      setPesanSimpan((s) => ({ ...s, [pilih]: pesan }));
+      toast("Perkiraan berhasil diperbarui.");
     } catch (e) {
       toast(e.message, "galat");
     } finally {
@@ -133,8 +182,33 @@ export default function Beranda() {
               {(r.prediksi.catatan || []).map((t, i) => (
                 <div key={i} className={`pesan ${r.prediksi.sumber_cuaca === "default" ? "waspada" : "info"}`} style={{ marginTop: ".8rem", marginBottom: 0 }}>{t}</div>
               ))}
+              {pesanSimpan[pilih] && (
+                <div className="pesan info" style={{ marginTop: ".8rem" }}>
+                  {pesanSimpan[pilih]}
+                </div>
+              )}
+              {st.tersimpan?.[pilih]?.tanggal_hitung && (
+                <p className="kecil" style={{ marginTop: ".8rem" }}>
+                  Perkiraan panen terakhir diperbarui {waktuWITA(st.tersimpan[pilih].tanggal_hitung)} WITA
+                </p>
+              )}
+              {r.prediksi.status === "terlambat" && (
+                <div className="pesan waspada" style={{ marginTop: ".8rem" }}>
+                  Masa perkiraan panen kebun ini sudah lewat. Perkiraan tidak dapat disimpan kembali.
+                </div>
+              )}
               <div className="aksi" style={{ marginTop: "1rem" }}>
-                <button className="btn primer kecil" onClick={simpan} disabled={sibuk}>{sibuk ? "Menyimpan..." : "Simpan perkiraan ke riwayat"}</button>
+                <button
+                  className="btn primer kecil"
+                  onClick={simpan}
+                  disabled={sibuk || r.prediksi.status === "terlambat"}
+                >
+                  {sibuk
+                    ? "Menyimpan..."
+                    : st.tersimpan?.[pilih]
+                      ? "Perbarui perkiraan ke riwayat"
+                      : "Simpan perkiraan ke riwayat"}
+                </button>
                 <a className="btn sekunder kecil" href="#/riwayat">Lihat riwayat</a>
               </div>
             </div>
@@ -144,3 +218,5 @@ export default function Beranda() {
     </Portal>
   );
 }
+
+

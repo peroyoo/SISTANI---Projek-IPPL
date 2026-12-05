@@ -212,3 +212,397 @@ def info_dari_label(label: str) -> dict:
 def _rapikan(label: str) -> str:
     teks = label.replace("___", " - ").replace("_", " ")
     return " ".join(teks.split())
+
+# ============================================================
+# PENAMBAHAN PENANGANAN NLP V2 DAN PEMETAAN CNN SPESIFIK
+# ============================================================
+
+_TAMBAHAN_PENANGANAN_V2 = {
+    "kutu_kebul": {
+        "nama": "Serangan Kutu Kebul",
+        "penyebab": "Serangga kutu kebul mengisap cairan tanaman dan dapat menularkan virus.",
+        "penanganan": [
+            "Periksa bagian bawah daun dan pangkas bagian yang terserang berat.",
+            "Bersihkan gulma yang dapat menjadi tempat berkembangnya kutu kebul.",
+            "Gunakan perangkap kuning dan kendalikan serangan sesuai rekomendasi penyuluh.",
+        ],
+        "pencegahan": [
+            "Pantau bagian bawah daun secara rutin.",
+            "Gunakan bibit sehat dan bersihkan gulma di sekitar kebun.",
+        ],
+    },
+    "thrips": {
+        "nama": "Serangan Thrips",
+        "penyebab": "Thrips mengisap cairan jaringan daun, pucuk, dan bunga.",
+        "penanganan": [
+            "Buang bagian tanaman yang rusak berat.",
+            "Gunakan perangkap lengket berwarna sesuai rekomendasi setempat.",
+            "Kendalikan populasi thrips berdasarkan hasil pemantauan.",
+        ],
+        "pencegahan": [
+            "Bersihkan gulma dan sisa tanaman.",
+            "Periksa pucuk dan bunga secara rutin.",
+        ],
+    },
+    "tungau": {
+        "nama": "Serangan Tungau",
+        "penyebab": "Tungau merusak jaringan daun dengan mengisap cairan tanaman.",
+        "penanganan": [
+            "Periksa bagian bawah daun menggunakan kaca pembesar bila tersedia.",
+            "Pangkas daun yang rusak berat.",
+            "Gunakan pengendalian tungau yang sesuai dengan rekomendasi penyuluh.",
+        ],
+        "pencegahan": [
+            "Pantau daun saat cuaca panas dan kering.",
+            "Jaga kebersihan kebun dan hindari penggunaan pestisida secara sembarangan.",
+        ],
+    },
+    "pengorok_daun": {
+        "nama": "Serangan Pengorok Daun",
+        "penyebab": "Larva serangga hidup di dalam jaringan daun dan membentuk lorong korokan.",
+        "penanganan": [
+            "Petik dan musnahkan daun yang memiliki korokan berat.",
+            "Pantau kemunculan lalat dewasa dan kerusakan daun muda.",
+            "Gunakan pengendalian sesuai rekomendasi penyuluh jika serangan meluas.",
+        ],
+        "pencegahan": [
+            "Bersihkan sisa daun terserang.",
+            "Lakukan pemantauan tanaman secara rutin.",
+        ],
+    },
+    "penggerek_tanaman": {
+        "nama": "Serangan Penggerek Tanaman",
+        "penyebab": "Larva serangga menggerek batang, pucuk, atau buah sehingga jaringan tanaman rusak.",
+        "penanganan": [
+            "Potong bagian tanaman yang terserang berat jika memungkinkan.",
+            "Kumpulkan dan musnahkan bagian tanaman yang mengandung larva.",
+            "Identifikasi jenis penggerek sebelum menentukan pengendalian.",
+        ],
+        "pencegahan": [
+            "Bersihkan sisa tanaman setelah panen.",
+            "Pantau lubang gerekan dan kotoran pada batang atau buah.",
+        ],
+    },
+    "layu_fusarium": {
+        "nama": "Layu Fusarium",
+        "penyebab": "Penyakit disebabkan jamur Fusarium yang mengganggu jaringan pembuluh tanaman.",
+        "penanganan": [
+            "Cabut dan musnahkan tanaman yang terserang berat.",
+            "Hindari memindahkan tanah dari area terinfeksi ke area sehat.",
+            "Perbaiki drainase dan konsultasikan pilihan varietas tahan kepada penyuluh.",
+        ],
+        "pencegahan": [
+            "Gunakan benih atau bibit sehat.",
+            "Lakukan rotasi dengan tanaman bukan inang bila memungkinkan.",
+            "Bersihkan alat setelah digunakan pada tanaman sakit.",
+        ],
+    },
+    "layu_verticillium": {
+        "nama": "Layu Verticillium",
+        "penyebab": "Jamur Verticillium menginfeksi jaringan pembuluh dan menghambat aliran air.",
+        "penanganan": [
+            "Singkirkan tanaman yang terinfeksi berat.",
+            "Hindari memindahkan tanah dari area terserang.",
+            "Konsultasikan tanaman alternatif atau varietas tahan kepada penyuluh.",
+        ],
+        "pencegahan": [
+            "Gunakan bibit sehat.",
+            "Lakukan rotasi tanaman dengan jenis bukan inang.",
+            "Jaga kebersihan alat dan lahan.",
+        ],
+    },
+    "hawar_daun": {
+        "nama": "Hawar Daun",
+        "penyebab": "Hawar daun dapat disebabkan patogen berbeda, termasuk jamur atau bakteri, bergantung pada tanaman dan gejalanya.",
+        "penanganan": [
+            "Buang bagian daun yang rusak berat.",
+            "Hindari penyiraman yang membasahi daun secara berlebihan.",
+            "Identifikasi penyebab sebelum menggunakan fungisida atau bakterisida.",
+        ],
+        "pencegahan": [
+            "Atur jarak tanam dan sirkulasi udara.",
+            "Bersihkan sisa tanaman sakit.",
+            "Gunakan benih sehat.",
+        ],
+    },
+    "embun_bulu": {
+        "nama": "Embun Bulu",
+        "penyebab": "Penyakit disebabkan organisme mirip jamur yang berkembang pada kondisi lembap.",
+        "penanganan": [
+            "Buang daun yang terserang berat.",
+            "Kurangi kelembapan berlebih dan hindari penyiraman dari atas.",
+            "Gunakan fungisida yang terdaftar untuk penyakit tersebut sesuai petunjuk label.",
+        ],
+        "pencegahan": [
+            "Berikan jarak tanam yang cukup.",
+            "Perbaiki sirkulasi udara dan drainase.",
+            "Pantau daun terutama saat cuaca lembap.",
+        ],
+    },
+    "hawar_bakteri": {
+        "nama": "Hawar Bakteri",
+        "penyebab": "Bakteri menyerang jaringan tanaman dan dapat menyebabkan bercak basah hingga jaringan mengering.",
+        "penanganan": [
+            "Buang bagian tanaman yang terinfeksi berat.",
+            "Hindari menyentuh tanaman sehat setelah memegang tanaman sakit tanpa membersihkan tangan.",
+            "Bersihkan alat pertanian dan konsultasikan pengendalian kepada penyuluh.",
+        ],
+        "pencegahan": [
+            "Gunakan benih sehat.",
+            "Hindari pekerjaan saat tanaman basah.",
+            "Jaga kebersihan lahan dan alat.",
+        ],
+    },
+    "blas_padi": {
+        "nama": "Penyakit Blas Padi",
+        "penyebab": "Penyakit blas disebabkan jamur Pyricularia yang dapat menyerang daun dan leher malai padi.",
+        "penanganan": [
+            "Pantau perkembangan bercak pada daun dan leher malai.",
+            "Atur pemupukan nitrogen agar tidak berlebihan.",
+            "Konsultasikan varietas dan fungisida yang sesuai kepada penyuluh.",
+        ],
+        "pencegahan": [
+            "Gunakan benih sehat dan varietas tahan.",
+            "Lakukan pengelolaan air dan pemupukan secara seimbang.",
+            "Bersihkan sisa tanaman terinfeksi.",
+        ],
+    },
+    "bercak_cokelat_padi": {
+        "nama": "Bercak Cokelat Padi",
+        "penyebab": "Penyakit bercak cokelat padi umumnya disebabkan jamur Bipolaris oryzae.",
+        "penanganan": [
+            "Periksa kondisi tanaman dan kesuburan lahan.",
+            "Perbaiki pemupukan berdasarkan kebutuhan tanaman.",
+            "Gunakan benih sehat dan konsultasikan pengendalian kepada penyuluh.",
+        ],
+        "pencegahan": [
+            "Gunakan benih berkualitas dan sehat.",
+            "Jaga keseimbangan unsur hara.",
+            "Bersihkan sisa tanaman yang terinfeksi.",
+        ],
+    },
+    "hawar_pelepah_padi": {
+        "nama": "Hawar Pelepah Padi",
+        "penyebab": "Penyakit disebabkan jamur Rhizoctonia solani yang menyerang pelepah padi.",
+        "penanganan": [
+            "Pantau bercak pada pelepah bagian bawah.",
+            "Hindari jarak tanam terlalu rapat.",
+            "Konsultasikan pengendalian yang sesuai kepada penyuluh.",
+        ],
+        "pencegahan": [
+            "Atur jarak tanam dan pemupukan nitrogen.",
+            "Jaga kebersihan lahan.",
+            "Kelola air sawah dengan baik.",
+        ],
+    },
+    "antraknosa": {
+        "nama": "Antraknosa atau Patek",
+        "penyebab": "Penyakit disebabkan jamur Colletotrichum yang dapat menyerang buah dan bagian tanaman lainnya.",
+        "penanganan": [
+            "Petik dan musnahkan buah yang menunjukkan gejala.",
+            "Hindari membiarkan buah sakit tertinggal di kebun.",
+            "Gunakan fungisida terdaftar sesuai petunjuk label jika diperlukan.",
+        ],
+        "pencegahan": [
+            "Gunakan benih sehat.",
+            "Jaga sirkulasi udara dan hindari kelembapan berlebih.",
+            "Bersihkan sisa buah dan lakukan rotasi tanaman.",
+        ],
+    },
+    "akar_gada": {
+        "nama": "Penyakit Akar Gada",
+        "penyebab": "Penyakit akar gada pada kelompok kubis disebabkan Plasmodiophora brassicae.",
+        "penanganan": [
+            "Cabut tanaman yang terserang berat beserta bagian akar.",
+            "Jangan memindahkan tanah dari area terinfeksi.",
+            "Perbaiki drainase dan konsultasikan pengelolaan pH tanah kepada penyuluh.",
+        ],
+        "pencegahan": [
+            "Lakukan rotasi dengan tanaman bukan keluarga kubis.",
+            "Gunakan bibit sehat dan media tanam bersih.",
+            "Bersihkan alat yang terkena tanah terinfeksi.",
+        ],
+    },
+    "virus_mosaik": {
+        "nama": "Virus Mosaik",
+        "penyebab": "Infeksi virus menyebabkan pola belang hijau atau kuning pada daun dan dapat menyebar melalui vektor atau bahan tanam.",
+        "penanganan": [
+            "Cabut dan musnahkan tanaman yang terinfeksi berat.",
+            "Kendalikan serangga vektor berdasarkan hasil pemantauan.",
+            "Bersihkan tangan dan alat setelah menangani tanaman sakit.",
+        ],
+        "pencegahan": [
+            "Gunakan benih atau bibit sehat.",
+            "Bersihkan gulma inang dan pantau serangga vektor.",
+            "Hindari mengambil bibit dari tanaman bergejala.",
+        ],
+    },
+    "virus_keriting_kuning": {
+        "nama": "Virus Keriting Kuning",
+        "penyebab": "Infeksi virus keriting kuning sering ditularkan oleh kutu kebul.",
+        "penanganan": [
+            "Singkirkan tanaman yang terinfeksi berat.",
+            "Pantau dan kendalikan kutu kebul sebagai serangga pembawa.",
+            "Pisahkan bibit sehat dari tanaman bergejala.",
+        ],
+        "pencegahan": [
+            "Gunakan bibit sehat dan varietas tahan jika tersedia.",
+            "Pasang perangkap kuning untuk pemantauan kutu kebul.",
+            "Bersihkan gulma inang di sekitar kebun.",
+        ],
+    },
+}
+
+PENANGANAN.update(_TAMBAHAN_PENANGANAN_V2)
+
+# Pemetaan nama kelas CNN berdasarkan nama kelas yang spesifik.
+# Tidak menggunakan pencocokan kata umum seperti "wilt" atau "spot".
+_PEMETAAN_CNN_V2 = {
+    "downy mildew": "embun_bulu",
+    "powdery mildew": "embun_tepung",
+    "fusarium wilt": "layu_fusarium",
+    "verticillium wilt": "layu_verticillium",
+    "bacterial wilt": "layu_bakteri",
+    "mosaic virus": "virus_mosaik",
+    "begomovirus": "virus_keriting_kuning",
+    "curl virus": "virus_keriting_kuning",
+    "yellow leaf curl virus": "virus_keriting_kuning",
+    "nutrient deficiency": "kekurangan_nutrisi",
+    "nutrition deficiency": "kekurangan_nutrisi",
+    "angular leaf spot": "bercak_daun",
+    "angular_leaf_spot": "bercak_daun",
+    "bean rust": "bercak_daun",
+    "bean_rust": "bercak_daun",
+    "alternaria leaf blight": "hawar_daun",
+    "alternaria_leaf_spot": "bercak_daun",
+    "cercospora leaf spot": "bercak_daun",
+    "cercospora spot": "bercak_daun",
+    "bacterial spot": "hawar_bakteri",
+    "white spot": "bercak_daun",
+    "gummy stem blight": "hawar_daun",
+    "early blight": "hawar_daun",
+    "late blight": "hawar_daun",
+    "gray leaf spot": "bercak_daun",
+    "holcus leaf spot": "bercak_daun",
+    "northern leaf blight": "hawar_daun",
+    "leaf mold": "hawar_daun",
+    "target spot": "bercak_daun",
+    "septoria leaf spot": "bercak_daun",
+    "brown spot": "bercak_cokelat_padi",
+    "narrow brown leaf spot": "bercak_cokelat_padi",
+    "bacterial blight": "hawar_bakteri",
+    "bacterial leaf streak": "hawar_bakteri",
+    "bacterial panicle blight": "hawar_bakteri",
+    "blast": "blas_padi",
+    "neck blast": "blas_padi",
+    "sheath blight": "hawar_pelepah_padi",
+    "club root": "akar_gada",
+    "clubroot": "akar_gada",
+    "anthracnose": "antraknosa",
+    "shoot and fruit borer": "penggerek_tanaman",
+    "leaf miner": "pengorok_daun",
+    "spider mites": "tungau",
+    "cabbage aphid colony": "kutu_daun",
+    "fall armyworm": "hama_ulat",
+    "grasshopper damage": "hama_ulat",
+    "leaf beetle": "hama_ulat",
+    "hispa": "hama_ulat",
+    "dead heart": "penggerek_tanaman",
+    "lethal necrosis": "virus_mosaik",
+    "streak virus": "virus_mosaik",
+    "ring spot": "bercak_daun",
+    "black rot": "busuk_akar",
+    "bacterial spot rot": "hawar_bakteri",
+    "phomopsis fruit rot": "busuk_buah",
+    "mit/ep pest damage": "penggerek_tanaman",
+}
+
+def _normalisasi_label_v2(label: str) -> str:
+    return " ".join(
+        str(label).strip().lower().replace("_", " ").split()
+    )
+
+
+def kunci_dari_label(label: str) -> str | None:
+    """Memetakan label NLP atau kelas CNN ke kategori penanganan."""
+    teks_asli = str(label).strip().lower()
+
+    # Kategori NLP dikenali secara langsung.
+    if teks_asli in PENANGANAN:
+        return teks_asli
+
+    # Nama kelas CNN dicocokkan secara spesifik.
+    teks_normal = _normalisasi_label_v2(label)
+    if teks_normal in _PEMETAAN_CNN_V2:
+        return _PEMETAAN_CNN_V2[teks_normal]
+
+    # Alias kategori NLP versi 2.
+    if teks_normal in PENANGANAN:
+        return teks_normal
+
+    # Label tidak dikenal tidak dipaksakan ke penyakit lain.
+    return None
+
+
+def info_dari_label(label: str) -> dict:
+    """Mengembalikan informasi penanganan sesuai kategori yang cocok."""
+    kunci = kunci_dari_label(label)
+
+    if kunci:
+        info = PENANGANAN[kunci]
+        nama_label = str(label).strip().lower()
+
+        if nama_label == kunci:
+            nama = info["nama"]
+        else:
+            nama = _rapikan(str(label))
+
+        return {
+            "nama": nama,
+            "penyebab": info["penyebab"],
+            "penanganan": info["penanganan"],
+            "pencegahan": info["pencegahan"],
+        }
+
+    return {
+        "nama": _rapikan(str(label)),
+        **UMUM,
+    }
+
+# Tambahan penanganan untuk hama yang belum memiliki kategori khusus.
+PENANGANAN["hama_lain"] = {
+    "nama": "Serangan Hama Lain",
+    "penyebab": "Kerusakan akibat serangga atau organisme pengganggu tanaman yang belum teridentifikasi secara spesifik.",
+    "penanganan": [
+        "Periksa bagian tanaman yang mengalami kerusakan.",
+        "Amati bentuk dan jenis hama sebelum menentukan pengendalian.",
+        "Gunakan pengendalian yang sesuai dengan jenis hama yang ditemukan."
+    ],
+    "pencegahan": [
+        "Periksa tanaman secara rutin.",
+        "Jaga kebersihan area kebun.",
+        "Pantau perkembangan populasi hama."
+    ],
+}
+
+# Pemetaan tambahan untuk label CNN.
+_PEMETAAN_CNN_V2.update({
+    "healthy": "sehat",
+    "healthy leaf": "sehat",
+    "no disease": "sehat",
+    "common rust": "bercak_daun",
+    "holcus leaf spot": "bercak_daun",
+    "leaf scald": "hawar_daun",
+    "smut": "hawar_daun",
+    "tungro": "virus_mosaik",
+    "grasshopper damage": "hama_lain",
+    "leaf beetle": "hama_lain",
+    "mit/ep pest damage": "hama_lain",
+})
+_PEMETAAN_CNN_V2.update({
+    "tungro": "virus_keriting_kuning",
+    "black rot": "hawar_bakteri",
+    "grasshopper damage": "hama_lain",
+    "leaf beetle": "hama_lain",
+    "mit/ep pest damage": "hama_lain",
+})

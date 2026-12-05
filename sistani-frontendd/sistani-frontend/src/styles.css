@@ -428,9 +428,7 @@ body { -webkit-font-smoothing: antialiased; }
   .pub-atas { padding: 1rem max(2rem, calc((100vw - 1120px) / 2)); }
   .pub-menu-lebar { display: flex; }
   .pub-burger, .pub-menu { display: none; }
-  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 3rem; align-items: center; padding: 4rem 2rem; }
   .penuh-kecil { width: auto; }
-  .hero-foto { margin-top: 0; }
   .bagian { padding: 4rem 2rem; }
   .fitur-grid { grid-template-columns: repeat(2, 1fr); }
   .langkah-grid { grid-template-columns: repeat(3, 1fr); }
@@ -649,9 +647,9 @@ body { -webkit-font-smoothing: antialiased; }
 }
 @media (min-width: 761px) {
   .auth-isi.auth-split {
-    height: min(620px, calc(100vh - 130px));
+    height: min(660px, calc(100vh - 130px));
     min-height: 0;
-    max-height: 620px;
+    max-height: 660px;
     margin: 12px auto;
   }
 
@@ -675,9 +673,9 @@ body { -webkit-font-smoothing: antialiased; }
 }
 @media (min-width: 761px) {
   .auth-isi.auth-split {
-    height: min(620px, calc(100vh - 130px));
+    height: min(700px, calc(100vh - 110px));
     min-height: 0;
-    max-height: 620px;
+    max-height: 700px;
     margin: 12px auto;
   }
 
@@ -885,3 +883,162 @@ body { -webkit-font-smoothing: antialiased; }
 .premium-aktif .daftar-centang > div { display: flex; gap: .65rem; align-items: flex-start; }
 .premium-aktif .daftar-centang .ikon { color: var(--hijau); flex: 0 0 20px; }
 @media (max-width: 520px) { .premium-aktif-tanggal { align-items: flex-start; flex-direction: column; gap: .35rem; } }
+
+
+
+/* ---------- Riwayat diagnosis ---------- */
+
+/* ---------- Riwayat diagnosis ---------- */
+
+.siklus summary {
+  list-style: none;
+  cursor: pointer;
+  position: relative;
+  padding-right: 3rem;
+}
+
+.siklus summary::-webkit-details-marker {
+  display: none;
+}
+
+.siklus .tombol-riwayat {
+  color: var(--teks-redup);
+  transition: transform .2s ease;
+}
+
+.siklus[open] .tombol-riwayat {
+  transform: rotate(180deg);
+}
+
+.siklus .lencana.abu {
+  font-size: .9rem;
+  padding: .3rem .75rem;
+}
+
+.siklus h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: .2rem 0 .1rem;
+}
+
+.siklus .baris-tanaman-riwayat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  margin: 0 0 .6rem;
+}
+
+.siklus .baris-tanaman-riwayat p {
+  font-size: .875rem;
+  color: var(--teks-redup);
+  font-weight: 400;
+  margin: 0;
+}
+
+.siklus .baris-tanaman-riwayat p b {
+  color: var(--teks);
+  font-weight: 600;
+}
+
+.siklus .keyakinan-riwayat {
+  width: 120px;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.siklus .keyakinan-riwayat strong {
+  display: block;
+  font-size: 1.15rem;
+  margin-bottom: 6px;
+  color: var(--hijau-tua);
+}
+
+.siklus .batang-keyakinan {
+  display: block;
+  width: 100%;
+  height: 9px;
+  background: #e5e7eb;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.siklus .isi-keyakinan {
+  display: block;
+  height: 100%;
+  background: #39834b;
+  border-radius: 99px;
+}
+
+
+/* ---------- Penyesuaian landing page desktop ---------- */
+
+@media (min-width: 900px) {
+  .hero {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 3rem;
+    align-items: center;
+    padding: 3rem 2rem;
+  }
+
+  .hero-foto {
+    width: 100%;
+    max-width: 500px;
+    height: 520px;
+    aspect-ratio: auto;
+    margin: 0 auto;
+    border-radius: 28px;
+    border-top-right-radius: 90px;
+  }
+  .hero-foto img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+}
+
+/* Penyesuaian landing page saat browser dibagi dua */
+@media (min-width: 761px) and (max-width: 1199px) {
+  .hero {
+    grid-template-columns: 1fr 0.85fr;
+    gap: 1.2rem;
+    padding: 2rem 1rem;
+  }
+
+  .hero-foto {
+    width: 100%;
+    max-width: 360px;
+    height: 360px;
+    margin: 0 auto;
+  }
+
+  .hero-foto img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* Header landing page lebih lembut */
+.landing .pub-atas {
+  background: var(--latar);
+  border-bottom: 1px solid var(--garis);
+  box-shadow: none;
+}
+
+/* Perapian tampilan hasil diagnosis */
+.hasil .aksi {
+  align-items: center;
+  gap: .75rem;
+}
+
+.hasil .peringatan-ai b {
+  margin-bottom: .35rem;
+}
+
+.hasil .peringatan-ai p {
+  margin: .35rem 0 0;
+  line-height: 1.55;
+}

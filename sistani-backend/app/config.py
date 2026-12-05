@@ -18,6 +18,10 @@ class Settings(BaseSettings):
 
     harga_premium: int = 9000
     durasi_premium_hari: int = 30
+    midtrans_server_key: str = ""
+    midtrans_client_key: str = ""
+    midtrans_signature_key: str = ""
+    midtrans_is_production: bool = False
 
     cors_origins: str = "*"
     ambang_confidence: float = 0.6
@@ -28,7 +32,12 @@ class Settings(BaseSettings):
     upload_dir: str = "uploads"
     maks_ukuran_foto_mb: int = 5
 
+    # Kosong = semua 12 tanaman; hosting dapat membatasi tanaman foto.
+    sistani_foto_tanaman: str = ""
+
     fonnte_token: str = ""
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
     email_smtp_host: str = "smtp.gmail.com"
     email_smtp_port: int = 465
     email_smtp_user: str = ""

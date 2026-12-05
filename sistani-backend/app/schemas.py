@@ -236,11 +236,11 @@ class AlternatifOut(BaseModel):
     nama: str
     confidence: float
 
-
 class DiagnosisOut(BaseModel):
     id: int
     metode: Literal["teks", "foto"]
     kebun_id: int | None
+    jenis_tanaman: str | None = None
     nama_diagnosis: str
     kelas: str
     confidence: float
@@ -261,6 +261,11 @@ class UpgradeIn(BaseModel):
         min_length=4, max_length=100, description="Nomor referensi/bukti transfer (simulasi)"
     )
 
+class MidtransCheckoutOut(BaseModel):
+    pembayaran_id: int
+    order_id: str
+    token: str
+    redirect_url: str
 
 class PembayaranOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -270,6 +275,9 @@ class PembayaranOut(BaseModel):
     nominal: int
     metode: str
     nomor_referensi: str
+    order_id: str | None = None
+    midtrans_transaction_status: str | None = None
+    midtrans_payment_type: str | None = None
     status: str
     catatan_admin: str | None = None
     dibuat_pada: datetime
