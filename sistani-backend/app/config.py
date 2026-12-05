@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     email_smtp_user: str = ""
     email_smtp_password: str = ""
     email_from: str = ""
+    brevo_api_key: str = ""
 
     otp_berlaku_menit: int = 5
     otp_jeda_detik: int = 60
