@@ -340,6 +340,69 @@ export default function Premium() {
             </>
           )}
 
+          {!aktif && (
+            <section className="kartu" style={{ marginTop: "1rem" }}>
+              <details>
+                <summary style={{ cursor: "pointer", fontWeight: 700 }}>
+                  Lihat Cara Simulasi Pembayaran
+                </summary>
+
+                <div style={{ marginTop: "1rem" }}>
+                  <div className="pesan info">
+                    <Ikon n="info" />
+                    <span>
+                      Pembayaran ini menggunakan Midtrans Sandbox untuk uji coba.
+                      Tidak menggunakan uang sungguhan.
+                    </span>
+                  </div>
+
+                  <h3>1. Pilih metode pembayaran</h3>
+                  <p className="kecil">
+                    Klik Bayar Sekarang, kemudian pilih metode pembayaran
+                    yang tersedia pada halaman checkout Midtrans.
+                  </p>
+
+                  <h3>2. Ikuti simulator sesuai metode</h3>
+                  <p><strong>Virtual Account / Transfer Bank</strong></p>
+                  <ol className="kecil">
+                    <li>Pilih bank yang sama dengan metode di checkout.</li>
+                    <li>Salin nomor Virtual Account yang diberikan Midtrans.</li>
+                    <li>Buka simulator bank yang sesuai.</li>
+                    <li>Masukkan nomor Virtual Account dan ikuti petunjuk simulator.</li>
+                  </ol>
+
+                  <p><strong>QRIS</strong></p>
+                  <ol className="kecil">
+                    <li>Pilih QRIS pada halaman checkout.</li>
+                    <li>Salin URL gambar QRIS yang diberikan Midtrans.</li>
+                    <li>Buka QRIS Simulator.</li>
+                    <li>Tempel URL gambar QRIS, lalu ikuti petunjuk simulasi.</li>
+                  </ol>
+
+                  <p className="kecil">
+                    <a href="https://simulator.sandbox.midtrans.com/"
+                       target="_blank" rel="noopener noreferrer">
+                      Buka Midtrans Payment Simulator
+                    </a>
+                  </p>
+
+                  <p className="kecil">
+                    <a href="https://docs.midtrans.com/docs/testing-payment-on-sandbox"
+                       target="_blank" rel="noopener noreferrer">
+                      Lihat panduan resmi simulasi Midtrans
+                    </a>
+                  </p>
+
+                  <h3>3. Periksa status Premium</h3>
+                  <p className="kecil">
+                    Setelah simulasi berhasil, kembali ke SISTANI.
+                    Status pembayaran akan diperiksa secara otomatis.
+                    Jika belum berubah, tunggu pemeriksaan berikutnya.
+                  </p>
+                </div>
+              </details>
+            </section>
+          )}
           <div className="kepala-bagian">
             <h2>Riwayat pembayaran</h2>
           </div>
