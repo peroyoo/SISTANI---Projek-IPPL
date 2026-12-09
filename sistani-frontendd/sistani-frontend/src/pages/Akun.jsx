@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from "react";
+﻿
+import { useEffect, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import { auth } from "../api/index.js";
 import { useAuth } from "../context/Auth.jsx";
@@ -46,9 +47,7 @@ async function buatHasilCrop(url, area) {
     canvas.toBlob(
       (blob) => {
         if (!blob) return reject(new Error("Gagal memproses foto."));
-        resolve(
-          new File([blob], "foto-profil.jpg", { type: "image/jpeg" })
-        );
+        resolve(new File([blob], "foto-profil.jpg", { type: "image/jpeg" }));
       },
       "image/jpeg",
       0.92
@@ -63,46 +62,40 @@ function pesanRamahAkun(
   const pesan = String(err?.message || "").toLowerCase();
 
   if (
-    /email.*(sudah|terdaftar|digunakan)|already registered|already exists|email.*exists|email.*in use/.test(
-      pesan
-    )
+    /email.*(sudah|terdaftar|digunakan)|already registered|already exists|email.*exists|email.*in use/.test(pesan)
   ) {
     return "Email ini sudah digunakan oleh akun lain. Gunakan email yang berbeda.";
   }
 
   if (
-    /value is not a valid email|email address|email.*valid|valid.*email|@-sign/.test(
-      pesan
-    )
+    /value is not a valid email|email address|email.*valid|valid.*email|@-sign/.test(pesan)
   ) {
     return "Format email belum benar. Periksa kembali email yang dimasukkan.";
   }
 
-  if (
-    /otp|kode verifikasi|verification code|kode.*tidak valid|kode.*salah|expired/.test(
-      pesan
-    )
-  ) {
-    return "Kode OTP salah atau sudah kedaluwarsa. Periksa kembali kode di email.";
+  if (/expired|kedaluwarsa|sudah habis masa berlaku/.test(pesan)) {
+    return "Kode OTP sudah kedaluwarsa. Silakan minta kode OTP yang baru.";
+  }
+
+  if (/otp|kode verifikasi|verification code|kode.*tidak valid|kode.*salah/.test(pesan)) {
+    return "Kode OTP yang dimasukkan belum benar. Periksa kembali kode di email.";
   }
 
   if (
-    /kata sandi lama|password lama|current password|incorrect password|wrong password|invalid password/.test(
-      pesan
-    )
+    /kata sandi lama|password lama|current password|incorrect password|wrong password|invalid password/.test(pesan)
   ) {
     return "Kata sandi lama yang kamu masukkan belum benar.";
   }
 
-  if (
-    /tidak dapat terhubung|network|failed to fetch|fetch failed/.test(
-      pesan
-    )
-  ) {
+  if (/tidak dapat terhubung|network|failed to fetch|fetch failed/.test(pesan)) {
     return "Koneksi sedang bermasalah. Periksa internet lalu coba lagi.";
   }
 
   return fallback;
+}
+
+function formatWaktu(detik) {
+  return `${Math.floor(detik / 60)}:${String(detik % 60).padStart(2, "0")}`;
 }
 
 export default function Akun() {
@@ -151,7 +144,7 @@ export default function Akun() {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
-  const admin = sesi.role === "admin";
+  const admin = sesi?.role === "admin";
 
   useEffect(() => {
     auth.saya()
@@ -349,6 +342,8 @@ export default function Akun() {
   };
 
   const kirimUlangEmailOtp = async () => {
+    if (emailJeda > 0 || kirimProfil || verifikasiEmail) return;
+
     setKirimProfil(true);
     setUmum("");
 
@@ -377,6 +372,14 @@ export default function Akun() {
 
   const verifikasiEmailBaru = async (e) => {
     e.preventDefault();
+    setUmum("");
+
+    if (emailBerlaku <= 0) {
+      setUmum(
+        "Kode OTP sudah kedaluwarsa. Silakan kirim ulang OTP untuk mendapatkan kode baru."
+      );
+      return;
+    }
 
     if (!/^\d{6}$/.test(emailKode)) {
       setUmum("Kode OTP harus terdiri dari 6 angka.");
@@ -384,7 +387,6 @@ export default function Akun() {
     }
 
     setVerifikasiEmail(true);
-    setUmum("");
 
     try {
       const hasil = await auth.otpEmailVerifikasi(
@@ -433,7 +435,7 @@ export default function Akun() {
     }
 
     if (file.size > MAKS_FOTO_MB * 1024 * 1024) {
-      toast(`Ukuran foto maksimal ${MAKS_FOTO_MB} MB.`);
+      toast("Ukuran foto maksimal " + MAKS_FOTO_MB + " MB.");
       return;
     }
 
@@ -537,8 +539,9 @@ export default function Akun() {
     e.preventDefault();
     setUmum("");
 
+    // Tahap pertama: meminta OTP menggunakan kata sandi lama.
     if (!passwordOtp) {
-      if (!f.lama) {
+      if (!f.lama.trim()) {
         setG({ lama: "Kata sandi lama wajib diisi." });
         return;
       }
@@ -569,23 +572,33 @@ export default function Akun() {
       return;
     }
 
+    // Tahap kedua: OTP tidak boleh digunakan setelah 5 menit.
+    if (passwordBerlaku <= 0) {
+      setUmum(
+        "Kode OTP sudah kedaluwarsa. Silakan kirim ulang OTP untuk mendapatkan kode baru."
+      );
+      return;
+    }
+
     const x = {};
 
     if (!/^\d{6}$/.test(passwordKode)) {
       x.kode = "Kode OTP harus terdiri dari 6 angka.";
     }
 
-    if (f.baru.length < 8) {
+    if (!f.baru.trim()) {
+      x.baru = "Kata sandi baru wajib diisi.";
+    } else if (f.baru.length < 8) {
       x.baru = "Kata sandi baru minimal 8 karakter.";
     } else if (f.baru.length > 72) {
       x.baru = "Kata sandi baru maksimal 72 karakter.";
+    } else if (f.baru === f.lama) {
+      x.baru = "Masukkan kata sandi baru yang berbeda dari kata sandi lama.";
     }
 
-    if (f.baru === f.lama) {
-      x.baru = "Kata sandi baru tidak boleh sama dengan kata sandi lama.";
-    }
-
-    if (f.ulang !== f.baru) {
+    if (!f.ulang) {
+      x.ulang = "Konfirmasi kata sandi baru wajib diisi.";
+    } else if (f.ulang !== f.baru) {
       x.ulang = "Konfirmasi kata sandi tidak sama.";
     }
 
@@ -603,6 +616,7 @@ export default function Akun() {
       setPasswordOtp(false);
       setPasswordBerlaku(0);
       setPasswordJeda(0);
+      setG({});
 
       toast("Kata sandi berhasil diubah.");
       setHalamanAkun("utama");
@@ -619,6 +633,15 @@ export default function Akun() {
   };
 
   const kirimUlangPasswordOtp = async () => {
+    if (passwordJeda > 0 || kirimSandi) return;
+
+    if (!f.lama) {
+      setUmum(
+        "Kata sandi lama tidak ditemukan. Silakan ulangi proses ubah kata sandi."
+      );
+      return;
+    }
+
     setKirimSandi(true);
     setUmum("");
 
@@ -1096,8 +1119,12 @@ export default function Akun() {
                 />
               </Field>
 
-              <button className="btn primerpenuh" disabled={kirimProfil}>
-                {kirimProfil ? "Menyimpan..." : "Simpan Nama"}
+              <button
+                type="submit"
+                className="btn primerpenuh"
+                disabled={kirimProfil}
+              >
+                {kirimProfil ? "Menyimpan..." : "Simpan Perubahan"}
               </button>
             </form>
           ) : halamanAkun === "email" ? (
@@ -1152,6 +1179,7 @@ export default function Akun() {
 
               {!emailOtp ? (
                 <button
+                  type="submit"
                   className="btn primerpenuh"
                   disabled={kirimProfil}
                 >
@@ -1166,7 +1194,7 @@ export default function Akun() {
 
                   <p className="kecil">
                     {emailBerlaku > 0
-                      ? `Sisa masa berlaku OTP: ${Math.floor(emailBerlaku / 60)}:${String(emailBerlaku % 60).padStart(2, "0")}`
+                      ? `Sisa masa berlaku OTP: ${formatWaktu(emailBerlaku)}`
                       : "Kode OTP sudah kedaluwarsa. Silakan kirim ulang."}
                   </p>
 
@@ -1262,6 +1290,7 @@ export default function Akun() {
 
               {!passwordOtp ? (
                 <button
+                  type="submit"
                   className="btn primerpenuh"
                   disabled={kirimSandi}
                 >
@@ -1276,7 +1305,7 @@ export default function Akun() {
 
                   <p className="kecil">
                     {passwordBerlaku > 0
-                      ? `Sisa masa berlaku OTP: ${Math.floor(passwordBerlaku / 60)}:${String(passwordBerlaku % 60).padStart(2, "0")}`
+                      ? `Sisa masa berlaku OTP: ${formatWaktu(passwordBerlaku)}`
                       : "Kode OTP sudah kedaluwarsa. Silakan kirim ulang."}
                   </p>
 
@@ -1336,6 +1365,7 @@ export default function Akun() {
                   </Field>
 
                   <button
+                    type="submit"
                     className="btn primerpenuh"
                     disabled={kirimSandi}
                   >
@@ -1621,6 +1651,7 @@ export default function Akun() {
       )}
 
       <button
+        type="button"
         className="btn sekunder penuh"
         style={{ marginTop: "1rem" }}
         onClick={keluar}
