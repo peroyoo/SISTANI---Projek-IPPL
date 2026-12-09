@@ -1,5 +1,4 @@
-﻿
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import { auth } from "../api/index.js";
 import { useAuth } from "../context/Auth.jsx";
@@ -129,6 +128,12 @@ export default function Akun() {
   const [passwordOtp, setPasswordOtp] = useState(false);
   const [passwordKode, setPasswordKode] = useState("");
 
+  const [emailBerlaku, setEmailBerlaku] = useState(0);
+  const [emailJeda, setEmailJeda] = useState(0);
+
+  const [passwordBerlaku, setPasswordBerlaku] = useState(0);
+  const [passwordJeda, setPasswordJeda] = useState(0);
+
   const [menuFoto, setMenuFoto] = useState(false);
   const [konfirmasiHapusFoto, setKonfirmasiHapusFoto] = useState(false);
   const [lihatFoto, setLihatFoto] = useState(false);
@@ -166,6 +171,30 @@ export default function Akun() {
         );
       });
   }, []);
+
+  // Hitung mundur masa berlaku dan jeda kirim ulang OTP email.
+  useEffect(() => {
+    if (emailBerlaku <= 0 && emailJeda <= 0) return;
+
+    const timer = setTimeout(() => {
+      setEmailBerlaku((v) => Math.max(0, v - 1));
+      setEmailJeda((v) => Math.max(0, v - 1));
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [emailBerlaku, emailJeda]);
+
+  // Hitung mundur masa berlaku dan jeda kirim ulang OTP kata sandi.
+  useEffect(() => {
+    if (passwordBerlaku <= 0 && passwordJeda <= 0) return;
+
+    const timer = setTimeout(() => {
+      setPasswordBerlaku((v) => Math.max(0, v - 1));
+      setPasswordJeda((v) => Math.max(0, v - 1));
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [passwordBerlaku, passwordJeda]);
 
   useEffect(() => {
     return () => {
@@ -280,10 +309,15 @@ export default function Akun() {
       if (halamanAkun === "email") {
         const emailBaru = profil.email.trim().toLowerCase();
 
-        await auth.otpEmailMinta(profil.nama.trim(), emailBaru);
+        const hasil = await auth.otpEmailMinta(
+          profil.nama.trim(),
+          emailBaru
+        );
 
         setEmailOtp(true);
         setEmailKode("");
+        setEmailBerlaku(Number(hasil?.berlaku_detik) || 300);
+        setEmailJeda(Number(hasil?.jeda_kirim_detik) || 60);
 
         toast("Kode OTP dikirim ke email baru. Periksa kotak masuk email.");
       } else {
@@ -307,6 +341,33 @@ export default function Akun() {
           halamanAkun === "email"
             ? "Kode OTP belum dapat dikirim. Periksa kembali email dan coba lagi."
             : "Nama belum berhasil diperbarui. Silakan coba lagi."
+        )
+      );
+    } finally {
+      setKirimProfil(false);
+    }
+  };
+
+  const kirimUlangEmailOtp = async () => {
+    setKirimProfil(true);
+    setUmum("");
+
+    try {
+      const hasil = await auth.otpEmailMinta(
+        profil.nama.trim(),
+        profil.email.trim().toLowerCase()
+      );
+
+      setEmailKode("");
+      setEmailBerlaku(Number(hasil?.berlaku_detik) || 300);
+      setEmailJeda(Number(hasil?.jeda_kirim_detik) || 60);
+
+      toast("OTP baru berhasil dikirim ke email.");
+    } catch (err) {
+      setUmum(
+        pesanRamahAkun(
+          err,
+          "OTP belum dapat dikirim ulang. Silakan coba lagi."
         )
       );
     } finally {
@@ -341,6 +402,8 @@ export default function Akun() {
 
       setEmailOtp(false);
       setEmailKode("");
+      setEmailBerlaku(0);
+      setEmailJeda(0);
 
       toast("Email dan nama profil berhasil diperbarui.");
       setHalamanAkun("utama");
@@ -484,10 +547,12 @@ export default function Akun() {
       setKirimSandi(true);
 
       try {
-        await auth.otpPasswordMinta(f.lama);
+        const hasil = await auth.otpPasswordMinta(f.lama);
 
         setPasswordOtp(true);
         setPasswordKode("");
+        setPasswordBerlaku(Number(hasil?.berlaku_detik) || 300);
+        setPasswordJeda(Number(hasil?.jeda_kirim_detik) || 60);
 
         toast("OTP dikirim ke email akun Anda. Periksa kotak masuk email.");
       } catch (err) {
@@ -536,6 +601,8 @@ export default function Akun() {
       setF({ lama: "", baru: "", ulang: "" });
       setPasswordKode("");
       setPasswordOtp(false);
+      setPasswordBerlaku(0);
+      setPasswordJeda(0);
 
       toast("Kata sandi berhasil diubah.");
       setHalamanAkun("utama");
@@ -544,6 +611,30 @@ export default function Akun() {
         pesanRamahAkun(
           err,
           "Kata sandi belum berhasil diubah. Periksa kembali kode OTP dan coba lagi."
+        )
+      );
+    } finally {
+      setKirimSandi(false);
+    }
+  };
+
+  const kirimUlangPasswordOtp = async () => {
+    setKirimSandi(true);
+    setUmum("");
+
+    try {
+      const hasil = await auth.otpPasswordMinta(f.lama);
+
+      setPasswordKode("");
+      setPasswordBerlaku(Number(hasil?.berlaku_detik) || 300);
+      setPasswordJeda(Number(hasil?.jeda_kirim_detik) || 60);
+
+      toast("OTP baru berhasil dikirim ke email akun Anda.");
+    } catch (err) {
+      setUmum(
+        pesanRamahAkun(
+          err,
+          "OTP belum dapat dikirim ulang. Silakan coba lagi."
         )
       );
     } finally {
@@ -942,6 +1033,8 @@ export default function Akun() {
                   setUmum("");
                   setEmailOtp(false);
                   setEmailKode("");
+                  setEmailBerlaku(0);
+                  setEmailJeda(0);
                   setHalamanAkun("email");
                 }}
               >
@@ -961,6 +1054,8 @@ export default function Akun() {
                   setUmum("");
                   setPasswordOtp(false);
                   setPasswordKode("");
+                  setPasswordBerlaku(0);
+                  setPasswordJeda(0);
                   setHalamanAkun("password");
                 }}
               >
@@ -1025,6 +1120,8 @@ export default function Akun() {
                   setHalamanAkun("utama");
                   setEmailOtp(false);
                   setEmailKode("");
+                  setEmailBerlaku(0);
+                  setEmailJeda(0);
                   setUmum("");
                 }}
               >
@@ -1067,6 +1164,12 @@ export default function Akun() {
                     atau folder spam.
                   </p>
 
+                  <p className="kecil">
+                    {emailBerlaku > 0
+                      ? `Sisa masa berlaku OTP: ${Math.floor(emailBerlaku / 60)}:${String(emailBerlaku % 60).padStart(2, "0")}`
+                      : "Kode OTP sudah kedaluwarsa. Silakan kirim ulang."}
+                  </p>
+
                   <Field label="Kode OTP">
                     <input
                       type="text"
@@ -1086,6 +1189,19 @@ export default function Akun() {
 
                   <button
                     type="button"
+                    className="btn sekunder"
+                    disabled={emailJeda > 0 || kirimProfil || verifikasiEmail}
+                    onClick={kirimUlangEmailOtp}
+                  >
+                    {kirimProfil
+                      ? "Mengirim OTP..."
+                      : emailJeda > 0
+                        ? `Kirim ulang dalam ${emailJeda} detik`
+                        : "Kirim ulang OTP"}
+                  </button>
+
+                  <button
+                    type="button"
                     className="btn primerpenuh"
                     onClick={verifikasiEmailBaru}
                     disabled={verifikasiEmail}
@@ -1101,6 +1217,8 @@ export default function Akun() {
                     onClick={() => {
                       setEmailOtp(false);
                       setEmailKode("");
+                      setEmailBerlaku(0);
+                      setEmailJeda(0);
                       setUmum("");
                     }}
                   >
@@ -1156,6 +1274,12 @@ export default function Akun() {
                     melanjutkan.
                   </p>
 
+                  <p className="kecil">
+                    {passwordBerlaku > 0
+                      ? `Sisa masa berlaku OTP: ${Math.floor(passwordBerlaku / 60)}:${String(passwordBerlaku % 60).padStart(2, "0")}`
+                      : "Kode OTP sudah kedaluwarsa. Silakan kirim ulang."}
+                  </p>
+
                   <Field label="Kode OTP" error={g.kode}>
                     <input
                       type="text"
@@ -1172,6 +1296,19 @@ export default function Akun() {
                       autoComplete="one-time-code"
                     />
                   </Field>
+
+                  <button
+                    type="button"
+                    className="btn sekunder"
+                    disabled={passwordJeda > 0 || kirimSandi}
+                    onClick={kirimUlangPasswordOtp}
+                  >
+                    {kirimSandi
+                      ? "Mengirim OTP..."
+                      : passwordJeda > 0
+                        ? `Kirim ulang dalam ${passwordJeda} detik`
+                        : "Kirim ulang OTP"}
+                  </button>
 
                   <Field
                     label="Kata sandi baru"
@@ -1213,6 +1350,8 @@ export default function Akun() {
                     onClick={() => {
                       setPasswordOtp(false);
                       setPasswordKode("");
+                      setPasswordBerlaku(0);
+                      setPasswordJeda(0);
                       setF({ lama: "", baru: "", ulang: "" });
                       setG({});
                       setUmum("");
