@@ -111,6 +111,11 @@ export function FormOtp() {
       return;
     }
 
+  if (!email.trim()) {
+    setPesan("Alamat email wajib diisi.");
+    return;
+  }
+
     if (!EMAIL_VALID.test(email.trim())) {
       setPesan("Format email belum benar. Contoh: nama@gmail.com.");
       return;
