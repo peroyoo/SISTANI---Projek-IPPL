@@ -19,7 +19,7 @@ const FAQ = [
   ["Apakah hasil diagnosis dari foto daun selalu akurat?", "Tidak selalu. SISTANI menganalisis foto daun tanaman untuk mengenali indikasi penyakit. Hasil diagnosis merupakan indikasi awal beserta tingkat keyakinan sistem. Jika keyakinan rendah, sistem akan memberi tahu dan menyarankan Anda berkonsultasi dengan penyuluh pertanian."],
   ["Bagaimana cara kerja prediksi waktu panen?", "Sistem memadukan jenis sayur, jenis tanah, tanggal tanam, dan data cuaca di lokasi kebun (suhu, curah hujan, kelembapan) untuk memperkirakan umur panen beserta rentang tanggalnya."],
   ["Apa bedanya paket Dasar dan Premium?", "Paket Dasar gratis untuk mengelola kebun, prediksi panen, dan laporan kerusakan lewat teks. Premium menambahkan deteksi penyakit pada daun tanaman dari foto dengan analisis gambar."],
-  ["Bagaimana proses upgrade ke Premium?", "Pilih paket di menu Premium, lakukan pembayaran, lalu kirim nomor referensi transaksi. Premium aktif setelah admin memverifikasi pembayaran Anda."],
+  ["Bagaimana proses upgrade ke Premium?", "Pilih paket Premium di menu Premium, lalu lakukan pembayaran melalui metode yang tersedia. Setelah pembayaran berhasil dikonfirmasi oleh sistem, akses Premium akan aktif secara otomatis."],
 ];
 
 export default function Landing() {

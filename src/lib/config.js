@@ -1,6 +1,11 @@
-const env = (import.meta.env) || {};
 
-export const API_URL = (env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+const env = import.meta.env || {};
+
+const API_DEFAULT = env.PROD
+  ? "https://api-production-cd597b1e.up.railway.app"
+  : "http://localhost:8000";
+
+export const API_URL = (env.VITE_API_URL || API_DEFAULT).replace(/\/$/, "");
 export const HARGA_PREMIUM_LANDING = Number(env.VITE_HARGA_PREMIUM || 9000);
 
 // Batas yang sama dengan backend (routers/kerusakan.py)
