@@ -19,6 +19,7 @@ RUN pip install --timeout 600 --retries 10 -r requirements-cnn-extra.txt
 COPY app ./app
 COPY ml ./ml
 COPY models_ai ./models_ai
+COPY models_pretrained/multicrop ./models_pretrained/multicrop
 
 RUN mkdir -p uploads
 

@@ -1,0 +1,50 @@
+{
+ "arch": "convnext_small",
+ "classes": [
+  "Bacterial_blight",
+  "Bacterial_leaf_streak",
+  "Bacterial_panicle_blight",
+  "Blast",
+  "Brown_spot",
+  "Dead_heart",
+  "Downy_mildew",
+  "Healthy",
+  "Hispa",
+  "Leaf_scald",
+  "Narrow_brown_leaf_spot",
+  "Neck_blast",
+  "Sheath_blight",
+  "Tungro"
+ ],
+ "image_size": 224,
+ "mean": [
+  0.485,
+  0.456,
+  0.406
+ ],
+ "std": [
+  0.229,
+  0.224,
+  0.225
+ ],
+ "kind": "disease",
+ "labels": [
+  "Bacterial Blight",
+  "Bacterial Leaf Streak",
+  "Bacterial Panicle Blight",
+  "Blast",
+  "Brown Spot",
+  "Dead Heart",
+  "Downy Mildew",
+  "Healthy",
+  "Hispa",
+  "Leaf Scald",
+  "Narrow Brown Leaf Spot",
+  "Neck Blast",
+  "Sheath Blight",
+  "Tungro"
+ ],
+ "accuracy": 0.9354,
+ "macro_f1": 0.9395,
+ "test_images": 1579
+}

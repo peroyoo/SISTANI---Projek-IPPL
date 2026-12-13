@@ -1,0 +1,30 @@
+{
+ "arch": "convnext_small",
+ "classes": [
+  "Healthy",
+  "Leaf_miner",
+  "Mosaic_virus",
+  "Nutrient_deficiency"
+ ],
+ "image_size": 224,
+ "mean": [
+  0.485,
+  0.456,
+  0.406
+ ],
+ "std": [
+  0.229,
+  0.224,
+  0.225
+ ],
+ "kind": "disease",
+ "labels": [
+  "Healthy",
+  "Leaf Miner",
+  "Mosaic Virus",
+  "Nutrient Deficiency"
+ ],
+ "accuracy": 0.9099,
+ "macro_f1": 0.9239,
+ "test_images": 477
+}

@@ -1,0 +1,34 @@
+{
+ "arch": "convnext_small",
+ "classes": [
+  "Alternaria_leaf_blight",
+  "Anthracnose",
+  "Downy_mildew",
+  "Healthy",
+  "Mosaic_virus",
+  "Nutrient_deficiency"
+ ],
+ "image_size": 224,
+ "mean": [
+  0.485,
+  0.456,
+  0.406
+ ],
+ "std": [
+  0.229,
+  0.224,
+  0.225
+ ],
+ "kind": "disease",
+ "labels": [
+  "Alternaria Leaf Blight",
+  "Anthracnose",
+  "Downy Mildew",
+  "Healthy",
+  "Mosaic Virus",
+  "Nutrient Deficiency"
+ ],
+ "accuracy": 0.9276,
+ "macro_f1": 0.9006,
+ "test_images": 428
+}

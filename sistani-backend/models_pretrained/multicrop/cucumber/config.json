@@ -1,0 +1,38 @@
+{
+ "arch": "convnext_small",
+ "classes": [
+  "Angular_leaf_spot",
+  "Anthracnose",
+  "Bacterial_wilt",
+  "Downy_mildew",
+  "Gummy_stem_blight",
+  "Healthy",
+  "Nutrient_deficiency",
+  "Powdery_mildew"
+ ],
+ "image_size": 224,
+ "mean": [
+  0.485,
+  0.456,
+  0.406
+ ],
+ "std": [
+  0.229,
+  0.224,
+  0.225
+ ],
+ "kind": "disease",
+ "labels": [
+  "Angular Leaf Spot",
+  "Anthracnose",
+  "Bacterial Wilt",
+  "Downy Mildew",
+  "Gummy Stem Blight",
+  "Healthy",
+  "Nutrient Deficiency",
+  "Powdery Mildew"
+ ],
+ "accuracy": 0.9792,
+ "macro_f1": 0.971,
+ "test_images": 819
+}

@@ -48,3 +48,6 @@ Thumbs.db
 postman/
 
 sistani-backend/models_pretrained/
+
+!sistani-backend/models_pretrained/
+!sistani-backend/models_pretrained/**

@@ -1,0 +1,38 @@
+{
+ "arch": "convnext_small",
+ "classes": [
+  "Eggplant begomovirus",
+  "Eggplant verticillium wilt",
+  "Nutrient deficiency",
+  "eggplant__FB",
+  "eggplant__MIT_EB",
+  "eggplant__healthy",
+  "eggplant_cercospora_spot",
+  "eggplant_phomopsis_fruit_rot"
+ ],
+ "image_size": 224,
+ "mean": [
+  0.485,
+  0.456,
+  0.406
+ ],
+ "std": [
+  0.229,
+  0.224,
+  0.225
+ ],
+ "kind": "disease",
+ "labels": [
+  "Begomovirus",
+  "Verticillium Wilt",
+  "Nutrient Deficiency",
+  "Shoot and Fruit Borer",
+  "MIT/EB Pest Damage",
+  "Healthy",
+  "Cercospora Spot",
+  "Phomopsis Fruit Rot"
+ ],
+ "accuracy": 0.9796,
+ "macro_f1": 0.9757,
+ "test_images": 587
+}

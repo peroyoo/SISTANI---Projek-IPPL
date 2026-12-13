@@ -1,0 +1,25 @@
+{
+  "model_name": "rexnet_150",
+  "num_classes": 8,
+  "classes": {
+    "Alternaria_Leaf_Spot": 0,
+    "club root": 1,
+    "Downy Mildew": 2,
+    "Cabbage aphid colony": 3,
+    "ring spot": 4,
+    "Black Rot": 5,
+    "Bacterial spot rot": 6,
+    "No disease": 7
+  },
+  "image_size": 224,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ]
+}
