@@ -367,10 +367,10 @@ export default function Deteksi() {
             >
               <b><Ikon n="info" /> Tanaman yang didukung</b>
               <p className="kecil" style={{ margin: ".4rem 0 0" }}>
-                Deteksi foto saat ini hanya tersedia untuk 12 tanaman:
-                Pare, Labu Botol, Buncis, Cabai, Mentimun, Terong,
-                Jagung, Kubis, Kentang, Padi, Oyong, dan Tomat.
-                Silakan pilih salah satu tanaman tersebut untuk melanjutkan deteksi.
+              Deteksi foto saat ini hanya tersedia untuk 10 tanaman:
+              Labu Botol, Cabai, Mentimun, Terong, Jagung, Kubis,
+              Kentang, Padi, Oyong, dan Tomat.
+              Silakan pilih salah satu tanaman tersebut untuk melanjutkan deteksi.
               </p>
             </div>
 
@@ -392,9 +392,7 @@ export default function Deteksi() {
                 {daftarTanaman
                   .filter((x) =>
                     [
-                      "pare",
                       "labu_air",
-                      "buncis",
                       "cabai",
                       "timun",
                       "terong",
