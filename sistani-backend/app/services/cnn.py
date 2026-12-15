@@ -214,7 +214,12 @@ atau salah satu ID tanaman dari daftar di atas.
                 "Saat ini foto belum dapat diperiksa. Silakan coba lagi beberapa saat."
             )
 
-        if label != jenis_tanaman:
+
+        # Pengecualian untuk Oyong dan Labu Air karena
+        # Gemini terkadang keliru mengenali identitas kedua tanaman ini.
+        tanaman_dikecualikan = {"oyong", "labu_air"}
+
+        if label != jenis_tanaman and jenis_tanaman not in tanaman_dikecualikan:
             raise FotoTidakCocok(
                 "Foto daun yang Anda unggah tidak sesuai dengan "
                 "jenis tanaman yang dipilih. Silakan periksa "
