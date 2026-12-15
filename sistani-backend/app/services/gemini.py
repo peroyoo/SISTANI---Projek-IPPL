@@ -1,4 +1,4 @@
-﻿import json
+import json
 import math
 import re
 import time
@@ -31,6 +31,13 @@ PESAN_TANAMAN_TIDAK_COCOK = (
     "Jenis tanaman pada deskripsi berbeda dengan tanaman di kebun yang dipilih. "
     "Silakan periksa kembali pilihan kebun atau perbaiki deskripsi agar "
     "jenis tanamannya sesuai sebelum melakukan pemeriksaan."
+)
+
+PESAN_BANYAK_TANAMAN = (
+    "Mohon periksa satu jenis tanaman saja dalam satu pemeriksaan, ya. "
+    "Deskripsi Anda menyebutkan lebih dari satu jenis tanaman. "
+    "Silakan tuliskan nama satu tanaman beserta gejala kerusakannya "
+    "agar hasil pemeriksaan lebih tepat."
 )
 
 PESAN_LAYANAN_SIBUK = (
@@ -112,7 +119,7 @@ def _validasi_input_teks(gejala: str) -> None:
     	"hama", "ulat", "kutu", "serangga", "wereng", "tungau", "thrips",
     	"patek", "antraknosa", "karat", "penyakit", "terserang", "serang",
     	"digigit", "dimakan", "digerogoti", "kekurangan", "nutrisi",
-    	"defisiensi", "racun", "keracunan", "kebanjiran", "terendam", "kekeringan"
+        "defisiensi", "racun", "keracunan", "kebanjiran", "terendam", "kekeringan",
 
     	# Kondisi sehat & pertumbuhan positif
     	"sehat", "baik", "subur", "segar", "hijau", "hijau pekat",
@@ -212,30 +219,42 @@ LAPORAN PENGGUNA:
 
 TUGAS PERTAMA: KLASIFIKASIKAN ISI LAPORAN.
 
+
 Isi status_input dengan salah satu nilai berikut:
 
-0. "tanaman_tidak_cocok"
-   Jika jenis tanaman yang disebutkan secara jelas oleh pengguna berbeda
-   dari jenis tanaman pada data kebun.
-   Abaikan perbedaan istilah yang sebenarnya merujuk pada tanaman yang sama,
-   misalnya cabai dan cabai rawit jika konteksnya memang sama.
-   Jangan pilih status ini jika pengguna tidak menyebutkan tanaman lain.
+0. "banyak_tanaman"
+   Jika pengguna secara jelas menyebutkan dua atau lebih jenis tanaman
+   dalam satu laporan, baik data kebun tersedia maupun tidak.
+   Contoh:
+   - "Daun cabai dan tomat sama-sama menguning"
+   - "Padi dan jagung terkena bercak daun"
+   - "Tanaman cabai, terong, dan tomat mengalami kerusakan"
 
-1. "perlu_jenis_tanaman"
+   Jangan menghitung bagian tanaman seperti daun, batang, dan akar
+   sebagai jenis tanaman berbeda.
+   Jangan menghitung nama hama atau penyakit sebagai jenis tanaman.
+
+1. "tanaman_tidak_cocok"
+   Jika hanya ada satu jenis tanaman yang disebutkan pengguna,
+   tetapi jenis tersebut berbeda dari jenis tanaman pada data kebun.
+   Abaikan perbedaan istilah yang sebenarnya merujuk pada tanaman
+   yang sama, misalnya cabai dan cabai rawit jika konteksnya sama.
+
+2. "perlu_jenis_tanaman"
    Jika laporan membahas gejala tanaman, tetapi nama tanaman tidak tersedia
    dari data kebun dan tidak disebutkan dengan jelas dalam laporan.
 
-2. "tidak_relevan"
+3. "tidak_relevan"
    Jika laporan tidak membahas tanaman, kondisi tanaman, gejala,
    penyakit, hama, atau gangguan pertumbuhan tanaman.
    Contoh: "Aku sudah mandi", "Halo apa kabar", "Saya mau tidur".
 
-3. "kurang_informasi"
+4. "kurang_informasi"
    Hanya jika laporan membahas tanaman tetapi tidak menyebutkan gejala
    konkret yang dapat diamati.
    Contoh: "Tanamanku kenapa ya", "Tanaman saya sakit".
 
-4. "tanaman_sehat"
+5. "tanaman_sehat"
    Jika pengguna secara jelas menyatakan tanaman tumbuh baik,
    sehat, dan tidak mengalami gejala kerusakan.
    Contoh:
@@ -245,13 +264,17 @@ Isi status_input dengan salah satu nilai berikut:
    Jangan gunakan status ini jika pengguna menyebutkan gejala
    kerusakan, meskipun ada bagian tanaman yang terlihat sehat.
 
-5. "relevan"
+6. "relevan"
    Jika laporan menjelaskan gejala atau gangguan tanaman yang dapat
    dianalisis, meskipun informasi belum lengkap.
    Contoh: "Daun cabai menguning dan memiliki bercak cokelat".
 
 ATURAN PENTING:
-- Jika jenis tanaman dari data kebun tersedia dan pengguna menyebut tanaman lain secara jelas, pilih status_input "tanaman_tidak_cocok".
+- Jika pengguna menyebutkan dua atau lebih jenis tanaman secara jelas,
+  selalu pilih status_input "banyak_tanaman", baik data kebun tersedia maupun tidak.
+- Prioritaskan status_input "banyak_tanaman" daripada "tanaman_tidak_cocok".
+  Jadi, jika dua tanaman disebutkan dan salah satunya berbeda dari tanaman kebun,
+  tetap pilih "banyak_tanaman".
 - Jangan diam-diam mengganti nama tanaman yang disebut pengguna dengan tanaman dari kebun.
 - Jika jenis tanaman dari kebun cocok dengan tanaman yang disebut pengguna, gunakan jenis tanaman kebun sebagai konteks.
 - Jika data kebun tidak tersedia, gunakan nama tanaman yang benar-benar disebutkan pengguna.
@@ -405,6 +428,12 @@ FORMAT JSON:
         )
 
     status_input = hasil.get("status_input")
+
+    if status_input == "banyak_tanaman":
+        raise HTTPException(
+            status_code=422,
+            detail=PESAN_BANYAK_TANAMAN,
+        )
 
     if status_input == "tanaman_tidak_cocok":
         raise HTTPException(
