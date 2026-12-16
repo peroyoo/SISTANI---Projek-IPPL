@@ -68,10 +68,17 @@ export const auth = {
       auth: false,
     }),
   // Kata sandi
+
   otpPasswordMinta: (password_lama) =>
     minta("/auth/otp/ubah-password/minta", {
       method: "POST",
       body: { password_lama },
+    }),
+
+  otpPasswordCek: (kode) =>
+    minta("/auth/otp/ubah-password/cek", {
+      method: "POST",
+      body: { kode },
     }),
 
   otpPasswordVerifikasi: (password_baru, kode) =>
@@ -79,6 +86,7 @@ export const auth = {
       method: "POST",
       body: { password_baru, kode },
     }),
+
 
   // Foto profil dan data akun
   fotoProfil: (file) => {

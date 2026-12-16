@@ -9,7 +9,11 @@ const PER_HALAMAN = 4;
 export default function Riwayat() {
   const { sesi } = useAuth();
   const [st, setSt] = useState({ memuat: true, galat: "", daftar: [], ref_: null, pred: {} });
-  const [filterKebun, setFilterKebun] = useState("");
+  const [filterKebun, setFilterKebun] = useState(() => {
+  const id = sessionStorage.getItem("sistani_riwayat_kebun");
+  sessionStorage.removeItem("sistani_riwayat_kebun");
+  return id || "";
+});
   const [tahun, setTahun] = useState("");
   const [terbaru, setTerbaru] = useState(true);
   const [hal, setHal] = useState(1);
@@ -82,11 +86,24 @@ export default function Riwayat() {
                 {potong.length === 0 && <p className="kecil">Tidak ada catatan untuk filter ini.</p>}
                 {potong.map(({ k, terakhir, jumlah }) => {
                   const s = terakhir ? STATUS_PANEN[terakhir.status] : null;
+
+                  const hariIni = new Date().toLocaleDateString("sv-SE", {
+                    timeZone: "Asia/Makassar",
+                  });
+
+                  const sudahLewatMasaPanen =
+                    terakhir?.tanggal_panen && terakhir.tanggal_panen < hariIni;
                   return (
                     <div className="siklus" key={k.id}>
                       <div className="atas">
                         <span className="kode">TANAM {k.tanggal_tanam.slice(0, 4)}</span>
-                        {s ? <span className={`lencana ${s.tone === "hijau" ? "" : s.tone}`}>{s.label}</span> : <span className="lencana abu">Belum dihitung</span>}
+                        {sudahLewatMasaPanen ? (
+                          <span className="lencana abu">Sudah lewat masa panen</span>
+                        ) : s ? (
+                          <span className={`lencana ${s.tone === "hijau" ? "" : s.tone}`}>{s.label}</span>
+                        ) : (
+                          <span className="lencana abu">Belum dihitung</span>
+                        )}
                       </div>
                       <h3>{k.nama_kebun}</h3>
                       <p className="kecil" style={{ margin: 0 }}>{nama(k.jenis_sayur)} · {k.lokasi}</p>

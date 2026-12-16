@@ -209,7 +209,16 @@ export default function Beranda() {
                       ? "Perbarui perkiraan ke riwayat"
                       : "Simpan perkiraan ke riwayat"}
                 </button>
-                <a className="btn sekunder kecil" href="#/riwayat">Lihat riwayat</a>
+                
+                <button
+                  className="btn sekunder kecil"
+                  onClick={() => {
+                    sessionStorage.setItem("sistani_riwayat_kebun", String(k.id));
+                    go("/riwayat");
+                  }}
+                >
+                  Lihat riwayat
+                </button>
               </div>
             </div>
           )}

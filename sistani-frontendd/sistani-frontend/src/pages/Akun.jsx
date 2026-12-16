@@ -120,6 +120,7 @@ export default function Akun() {
 
   const [passwordOtp, setPasswordOtp] = useState(false);
   const [passwordKode, setPasswordKode] = useState("");
+  const [passwordTerverifikasi, setPasswordTerverifikasi] = useState(false);
 
   const [emailBerlaku, setEmailBerlaku] = useState(0);
   const [emailJeda, setEmailJeda] = useState(0);
@@ -296,6 +297,13 @@ export default function Akun() {
 
     if (Object.keys(x).length) return;
 
+    if (halamanAkun === "email" && emailJeda > 0) {
+      setUmum(
+        `Tunggu ${emailJeda} detik lagi sebelum meminta OTP baru.`
+      );
+      return;
+    }
+
     setKirimProfil(true);
 
     try {
@@ -405,7 +413,6 @@ export default function Akun() {
       setEmailOtp(false);
       setEmailKode("");
       setEmailBerlaku(0);
-      setEmailJeda(0);
 
       toast("Email dan nama profil berhasil diperbarui.");
       setHalamanAkun("utama");
@@ -535,12 +542,21 @@ export default function Akun() {
     }
   };
 
+ 
+
   const simpanSandi = async (e) => {
     e.preventDefault();
     setUmum("");
 
-    // Tahap pertama: meminta OTP menggunakan kata sandi lama.
+    // Tahap 1: meminta OTP menggunakan kata sandi lama.
     if (!passwordOtp) {
+      if (passwordJeda > 0) {
+        setUmum(
+          `Tunggu ${formatWaktu(passwordJeda)} lagi sebelum meminta OTP baru.`
+        );
+        return;
+      }
+
       if (!f.lama.trim()) {
         setG({ lama: "Kata sandi lama wajib diisi." });
         return;
@@ -553,6 +569,7 @@ export default function Akun() {
         const hasil = await auth.otpPasswordMinta(f.lama);
 
         setPasswordOtp(true);
+        setPasswordTerverifikasi(false);
         setPasswordKode("");
         setPasswordBerlaku(Number(hasil?.berlaku_detik) || 300);
         setPasswordJeda(Number(hasil?.jeda_kirim_detik) || 60);
@@ -572,19 +589,52 @@ export default function Akun() {
       return;
     }
 
-    // Tahap kedua: OTP tidak boleh digunakan setelah 5 menit.
+    // Tahap 2: verifikasi OTP.
+    if (!passwordTerverifikasi) {
+      if (passwordBerlaku <= 0) {
+        setUmum(
+          "Kode OTP sudah kedaluwarsa. Silakan kirim ulang OTP untuk mendapatkan kode baru."
+        );
+        return;
+      }
+
+      if (!/^\d{6}$/.test(passwordKode)) {
+        setG({ kode: "Kode OTP harus terdiri dari 6 angka." });
+        return;
+      }
+
+      setG({});
+      setKirimSandi(true);
+
+      try {
+        await auth.otpPasswordCek(passwordKode);
+
+        setPasswordTerverifikasi(true);
+        toast("OTP berhasil diverifikasi. Silakan buat kata sandi baru.");
+      } catch (err) {
+        setUmum(
+          pesanRamahAkun(
+            err,
+            "Kode OTP belum berhasil diverifikasi. Periksa kembali kode yang dimasukkan."
+          )
+        );
+      } finally {
+        setKirimSandi(false);
+      }
+
+      return;
+    }
+
+    // Tahap 3: menyimpan kata sandi baru.
     if (passwordBerlaku <= 0) {
+      setPasswordTerverifikasi(false);
       setUmum(
-        "Kode OTP sudah kedaluwarsa. Silakan kirim ulang OTP untuk mendapatkan kode baru."
+        "Kode OTP sudah kedaluwarsa. Silakan kirim ulang OTP untuk melanjutkan."
       );
       return;
     }
 
     const x = {};
-
-    if (!/^\d{6}$/.test(passwordKode)) {
-      x.kode = "Kode OTP harus terdiri dari 6 angka.";
-    }
 
     if (!f.baru.trim()) {
       x.baru = "Kata sandi baru wajib diisi.";
@@ -614,10 +664,11 @@ export default function Akun() {
       setF({ lama: "", baru: "", ulang: "" });
       setPasswordKode("");
       setPasswordOtp(false);
+      setPasswordTerverifikasi(false);
       setPasswordBerlaku(0);
-      setPasswordJeda(0);
-      setG({});
+      // passwordJeda sengaja tidak direset.
 
+      setG({});
       toast("Kata sandi berhasil diubah.");
       setHalamanAkun("utama");
     } catch (err) {
@@ -649,6 +700,7 @@ export default function Akun() {
       const hasil = await auth.otpPasswordMinta(f.lama);
 
       setPasswordKode("");
+      setPasswordTerverifikasi(false);
       setPasswordBerlaku(Number(hasil?.berlaku_detik) || 300);
       setPasswordJeda(Number(hasil?.jeda_kirim_detik) || 60);
 
@@ -664,6 +716,7 @@ export default function Akun() {
       setKirimSandi(false);
     }
   };
+
 
   const urlFoto = u?.foto_profil
     ? `${API_URL}/uploads/${u.foto_profil}`
@@ -1050,16 +1103,15 @@ export default function Akun() {
                   alignItems: "center",
                   textAlign: "left",
                 }}
-                onClick={() => {
-                  setProfil({ nama: u.nama || "", email: "" });
-                  setErrorProfil({});
-                  setUmum("");
-                  setEmailOtp(false);
-                  setEmailKode("");
-                  setEmailBerlaku(0);
-                  setEmailJeda(0);
-                  setHalamanAkun("email");
-                }}
+                  onClick={() => {
+                    setProfil({ nama: u.nama || "", email: "" });
+                    setErrorProfil({});
+                    setUmum("");
+                    setEmailOtp(false);
+                    setEmailKode("");
+                    setEmailBerlaku(0);
+                    setHalamanAkun("email");
+                  }}
               >
                 <span style={{ fontWeight: 700 }}>Ubah Email</span>
                 <small style={{ fontWeight: 400, textAlign: "right" }}>
@@ -1076,9 +1128,9 @@ export default function Akun() {
                   setG({});
                   setUmum("");
                   setPasswordOtp(false);
+                  setPasswordTerverifikasi(false);
                   setPasswordKode("");
                   setPasswordBerlaku(0);
-                  setPasswordJeda(0);
                   setHalamanAkun("password");
                 }}
               >
@@ -1143,14 +1195,13 @@ export default function Akun() {
                   width: "fit-content",
                   marginBottom: 12,
                 }}
-                onClick={() => {
-                  setHalamanAkun("utama");
-                  setEmailOtp(false);
-                  setEmailKode("");
-                  setEmailBerlaku(0);
-                  setEmailJeda(0);
-                  setUmum("");
-                }}
+                  onClick={() => {
+                    setHalamanAkun("utama");
+                    setEmailOtp(false);
+                    setEmailKode("");
+                    setEmailBerlaku(0);
+                    setUmum("");
+                  }}
               >
                 &#8592; Kembali
               </button>
@@ -1178,13 +1229,17 @@ export default function Akun() {
               </Field>
 
               {!emailOtp ? (
-                <button
-                  type="submit"
-                  className="btn primerpenuh"
-                  disabled={kirimProfil}
-                >
-                  {kirimProfil ? "Mengirim OTP..." : "Kirim Kode OTP"}
-                </button>
+              <button
+                type="submit"
+                className="btn primerpenuh"
+                disabled={kirimProfil || emailJeda > 0}
+              >
+                {kirimProfil
+                  ? "Mengirim OTP..."
+                  : emailJeda > 0
+                    ? `Kirim Kode OTP dalam ${formatWaktu(emailJeda)}`
+                    : "Kirim Kode OTP"}
+              </button>
               ) : (
                 <>
                   <p className="kecil">
@@ -1246,7 +1301,6 @@ export default function Akun() {
                       setEmailOtp(false);
                       setEmailKode("");
                       setEmailBerlaku(0);
-                      setEmailJeda(0);
                       setUmum("");
                     }}
                   >
@@ -1278,123 +1332,154 @@ export default function Akun() {
 
               <h2>Ubah Kata Sandi</h2>
 
+    
+          {!passwordOtp ? (
+            <>
               <Field label="Kata sandi lama" error={g.lama}>
                 <InputSandi
                   value={f.lama}
                   onChange={ubahSandiInput("lama")}
                   placeholder="Kata sandi saat ini"
                   autoComplete="current-password"
-                  disabled={passwordOtp}
                 />
               </Field>
 
-              {!passwordOtp ? (
-                <button
-                  type="submit"
-                  className="btn primerpenuh"
-                  disabled={kirimSandi}
-                >
-                  {kirimSandi ? "Mengirim OTP..." : "Kirim OTP ke Email"}
-                </button>
-              ) : (
-                <>
-                  <p className="kecil">
-                    OTP sudah dikirim ke email akun Anda. Masukkan kode untuk
-                    melanjutkan.
-                  </p>
+              <button
+                type="submit"
+                className="btn primerpenuh"
+                disabled={kirimSandi || passwordJeda > 0}
+              >
+                {kirimSandi
+                  ? "Mengirim OTP..."
+                  : passwordJeda > 0
+                    ? `Kirim OTP dalam ${formatWaktu(passwordJeda)}`
+                    : "Kirim OTP ke Email"}
+              </button>
+            </>
+          ) : !passwordTerverifikasi ? (
+            <>
+              <p className="kecil">
+                OTP sudah dikirim ke email akun Anda. Masukkan 6 angka kode OTP untuk melanjutkan.
+              </p>
 
-                  <p className="kecil">
-                    {passwordBerlaku > 0
-                      ? `Sisa masa berlaku OTP: ${formatWaktu(passwordBerlaku)}`
-                      : "Kode OTP sudah kedaluwarsa. Silakan kirim ulang."}
-                  </p>
+              <p className="kecil">
+                {passwordBerlaku > 0
+                  ? `Sisa masa berlaku OTP: ${formatWaktu(passwordBerlaku)}`
+                  : "Kode OTP sudah kedaluwarsa. Silakan kirim ulang."}
+              </p>
 
-                  <Field label="Kode OTP" error={g.kode}>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      maxLength={6}
-                      value={passwordKode}
-                      onChange={(e) =>
-                        setPasswordKode(
-                          e.target.value.replace(/\D/g, "").slice(0, 6)
-                        )
-                      }
-                      placeholder="Masukkan 6 angka OTP"
-                      autoComplete="one-time-code"
-                    />
-                  </Field>
+              <Field label="Kode OTP" error={g.kode}>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
+                  value={passwordKode}
+                  onChange={(e) =>
+                    setPasswordKode(
+                      e.target.value.replace(/\D/g, "").slice(0, 6)
+                    )
+                  }
+                  placeholder="Masukkan 6 angka OTP"
+                  autoComplete="one-time-code"
+                />
+              </Field>
 
-                  <button
-                    type="button"
-                    className="btn sekunder"
-                    disabled={passwordJeda > 0 || kirimSandi}
-                    onClick={kirimUlangPasswordOtp}
-                  >
-                    {kirimSandi
-                      ? "Mengirim OTP..."
-                      : passwordJeda > 0
-                        ? `Kirim ulang dalam ${passwordJeda} detik`
-                        : "Kirim ulang OTP"}
-                  </button>
+              <button
+                type="button"
+                className="btn sekunder"
+                disabled={passwordJeda > 0 || kirimSandi}
+                onClick={kirimUlangPasswordOtp}
+              >
+                {kirimSandi
+                  ? "Mengirim OTP..."
+                  : passwordJeda > 0
+                    ? `Kirim ulang dalam ${formatWaktu(passwordJeda)}`
+                    : "Kirim ulang OTP"}
+              </button>
 
-                  <Field
-                    label="Kata sandi baru"
-                    error={g.baru}
-                    hint="Minimal 8 karakter."
-                  >
-                    <InputSandi
-                      value={f.baru}
-                      onChange={ubahSandiInput("baru")}
-                      placeholder="Kata sandi baru"
-                      autoComplete="new-password"
-                    />
-                  </Field>
+              <button
+                type="submit"
+                className="btn primerpenuh"
+                disabled={kirimSandi}
+              >
+                {kirimSandi ? "Memverifikasi..." : "Verifikasi OTP"}
+              </button>
 
-                  <Field
-                    label="Konfirmasi kata sandi baru"
-                    error={g.ulang}
-                  >
-                    <InputSandi
-                      value={f.ulang}
-                      onChange={ubahSandiInput("ulang")}
-                      placeholder="Ulangi kata sandi baru"
-                      autoComplete="new-password"
-                    />
-                  </Field>
+              <button
+                type="button"
+                className="btn sekunder"
+                onClick={() => {
+                  setPasswordOtp(false);
+                  setPasswordTerverifikasi(false);
+                  setPasswordKode("");
+                  setPasswordBerlaku(0);
+                  setF({ lama: "", baru: "", ulang: "" });
+                  setG({});
+                  setUmum("");
+                }}
+              >
+                Batal
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="kecil">
+                <strong>OTP berhasil diverifikasi.</strong> Sekarang masukkan kata sandi baru.
+              </p>
 
-                  <button
-                    type="submit"
-                    className="btn primerpenuh"
-                    disabled={kirimSandi}
-                  >
-                    {kirimSandi
-                      ? "Memverifikasi..."
-                      : "Verifikasi OTP dan Ubah Kata Sandi"}
-                  </button>
+              <Field
+                label="Kata sandi baru"
+                error={g.baru}
+                hint="Minimal 8 karakter."
+              >
+                <InputSandi
+                  value={f.baru}
+                  onChange={ubahSandiInput("baru")}
+                  placeholder="Kata sandi baru"
+                  autoComplete="new-password"
+                />
+              </Field>
 
-                  <button
-                    type="button"
-                    className="btn sekunder"
-                    onClick={() => {
-                      setPasswordOtp(false);
-                      setPasswordKode("");
-                      setPasswordBerlaku(0);
-                      setPasswordJeda(0);
-                      setF({ lama: "", baru: "", ulang: "" });
-                      setG({});
-                      setUmum("");
-                    }}
-                  >
-                    Batal
-                  </button>
-                </>
-              )}
+              <Field
+                label="Konfirmasi kata sandi baru"
+                error={g.ulang}
+              >
+                <InputSandi
+                  value={f.ulang}
+                  onChange={ubahSandiInput("ulang")}
+                  placeholder="Ulangi kata sandi baru"
+                  autoComplete="new-password"
+                />
+              </Field>
+
+              <button
+                type="submit"
+                className="btn primerpenuh"
+                disabled={kirimSandi}
+              >
+                {kirimSandi ? "Menyimpan..." : "Simpan Kata Sandi Baru"}
+              </button>
+
+              <button
+                type="button"
+                className="btn sekunder"
+                onClick={() => {
+                  setPasswordOtp(false);
+                  setPasswordTerverifikasi(false);
+                  setPasswordKode("");
+                  setPasswordBerlaku(0);
+                  setF({ lama: "", baru: "", ulang: "" });
+                  setG({});
+                  setUmum("");
+                }}
+              >
+                Batal
+              </button>
+            </>
+                  )}
             </form>
           ) : null}
-        </>
-      )}
 
       {lihatFoto && urlFoto && (
         <div
@@ -1658,6 +1743,8 @@ export default function Akun() {
       >
         Keluar dari Akun
       </button>
+        </>
+      )}
     </Portal>
   );
 }

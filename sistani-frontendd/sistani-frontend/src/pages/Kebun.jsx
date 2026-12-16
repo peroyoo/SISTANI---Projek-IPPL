@@ -229,6 +229,8 @@ function Form({ ref_, awal, onSimpan, onBatal }) {
 
     if (!f.tanggal_tanam) {
       g.tanggal_tanam = "Tanggal tanam wajib diisi.";
+    } else if (Number(f.tanggal_tanam.slice(0, 4)) < 1900) {
+      g.tanggal_tanam = "Tahun tanam tidak boleh sebelum 1900.";
     } else if (f.tanggal_tanam > hariIniISO()) {
       g.tanggal_tanam = "Tanggal tanam tidak boleh di masa depan.";
     }
@@ -311,6 +313,7 @@ function Form({ ref_, awal, onSimpan, onBatal }) {
       <Field label="Tanggal tanam" wajib error={galat.tanggal_tanam}>
         <input
           type="date"
+          min="1900-01-01"
           max={hariIniISO()}
           value={f.tanggal_tanam}
           onChange={ubah("tanggal_tanam")}

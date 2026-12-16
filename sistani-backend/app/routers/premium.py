@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.database import get_db
+from app.database import SessionLocal, get_db
 from app.deps import get_petani
 from app.models import PembayaranPremium, User
 from app.schemas import (
@@ -107,6 +107,66 @@ def _terapkan_status_pembayaran(
             "Pembayaran tidak berhasil atau kedaluwarsa."
         )
         pembayaran.diproses_pada = sekarang()
+
+
+def periksa_pembayaran_otomatis():
+    """Memeriksa seluruh pembayaran Midtrans yang masih menunggu."""
+    db = SessionLocal()
+
+    try:
+        pembayaran_menunggu = db.scalars(
+            select(PembayaranPremium).where(
+                PembayaranPremium.status == "menunggu",
+                PembayaranPremium.order_id.is_not(None),
+            )
+        ).all()
+
+        for pembayaran in pembayaran_menunggu:
+            try:
+                data = ambil_status_transaksi(pembayaran.order_id)
+
+                if not isinstance(data, dict):
+                    continue
+
+                if str(data.get("order_id") or "") != pembayaran.order_id:
+                    continue
+
+                try:
+                    jumlah_dibayar = Decimal(
+                        str(data.get("gross_amount") or "")
+                    )
+                except (InvalidOperation, ValueError):
+                    continue
+
+                if jumlah_dibayar != Decimal(pembayaran.nominal):
+                    continue
+
+                if data.get("currency") != "IDR":
+                    continue
+
+                transaction_id = data.get("transaction_id")
+
+                if (
+                    pembayaran.midtrans_transaction_id
+                    and transaction_id
+                    and pembayaran.midtrans_transaction_id != transaction_id
+                ):
+                    continue
+
+                _terapkan_status_pembayaran(
+                    db,
+                    pembayaran,
+                    data,
+                )
+
+                db.commit()
+
+            except Exception:
+                db.rollback()
+                continue
+
+    finally:
+        db.close()
 
 
 @router.get(

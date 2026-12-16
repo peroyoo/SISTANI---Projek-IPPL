@@ -1,4 +1,8 @@
 ﻿"""Titik masuk aplikasi SISTANI. Jalankan:  uvicorn app.main:app --reload"""
+import logging
+logger = logging.getLogger(__name__)
+
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -14,10 +18,30 @@ from app.routers import admin, auth, kebun, kerusakan, prediksi, premium
 settings = get_settings()
 
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
-    yield
+
+    async def tugas_periksa_pembayaran():
+        while True:
+            try:
+                await asyncio.to_thread(periksa_pembayaran_otomatis)
+            except Exception:
+                logger.exception("Gagal memeriksa pembayaran otomatis.")
+
+            await asyncio.sleep(60)
+
+    tugas = asyncio.create_task(tugas_periksa_pembayaran())
+
+    try:
+        yield
+    finally:
+        tugas.cancel()
+        try:
+            await tugas
+        except asyncio.CancelledError:
+            pass
 
 
 app = FastAPI(

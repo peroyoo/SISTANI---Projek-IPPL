@@ -84,6 +84,10 @@ class OtpPasswordMintaIn(BaseModel):
 class OtpPasswordVerifikasiIn(BaseModel):
     password_baru: str = Field(min_length=8, max_length=72)
     kode: str
+
+class OtpPasswordCekIn(BaseModel):
+    kode: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+    
 class LupaPasswordMintaIn(BaseModel):
     email: EmailStr
 

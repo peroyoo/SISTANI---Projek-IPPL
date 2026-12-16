@@ -27,6 +27,7 @@ from app.schemas import (
     OtpEmailVerifikasiIn,
     OtpPasswordMintaIn,
     OtpPasswordVerifikasiIn,
+    OtpPasswordCekIn,
     PesanOut,
     ProfilUbahIn,
     TokenOut,
@@ -675,6 +676,30 @@ def minta_otp_password(
 
     email = normalisasi_email(user.email)
     return _buat_otp_akun(db, user, email, "password")
+
+
+@router.post(
+    "/otp/ubah-password/cek",
+    response_model=PesanOut,
+    summary="Memverifikasi OTP tanpa mengubah password",
+)
+def cek_otp_password(
+    data: OtpPasswordCekIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    email = normalisasi_email(user.email or "")
+
+    if not email:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "Akun belum memiliki email.",
+        )
+
+    _ambil_otp_akun(db, user, email, "password", data.kode)
+
+    return PesanOut(pesan="Kode OTP berhasil diverifikasi.")
+
 
 
 @router.post(
