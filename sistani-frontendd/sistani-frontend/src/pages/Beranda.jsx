@@ -70,8 +70,10 @@ export default function Beranda() {
       // Jika tanggal panen sudah lewat, konfirmasi perkiraan terakhir.
       // Jangan menghitung ulang prediksi.
       if (st.ringkas?.[pilih]?.prediksi?.status === "terlambat") {
-        const hasilKonfirmasi = await kebun.konfirmasiPanenTerakhir(pilih);
-
+      const hasilKonfirmasi = await kebun.konfirmasiPanenTerakhir(
+        pilih,
+        st.ringkas[pilih].prediksi
+      );
         setSt((s) => ({
           ...s,
           tersimpan: {

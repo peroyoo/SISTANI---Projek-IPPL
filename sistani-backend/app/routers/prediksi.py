@@ -11,6 +11,7 @@ from app.routers.kebun import ambil_kebun_milik
 from app.schemas import PrediksiOut
 from app.services import panen
 from app.waktu import sekarang
+from app.schemas import PrediksiOut, PrediksiHitungOut
 
 router = APIRouter(prefix="/kebun", tags=["Prediksi Panen"])
 
@@ -73,42 +74,53 @@ def riwayat_prediksi(kebun_id: int, user: User = Depends(get_petani), db: Sessio
         .limit(30)
     ).all()
 
-
 @router.post(
     "/{kebun_id}/prediksi/konfirmasi-terakhir",
     response_model=PrediksiOut,
-    summary="Mengonfirmasi perkiraan panen terakhir sebagai catatan akhir",
+    summary="Menyimpan perkiraan Beranda sebagai catatan akhir",
 )
 def konfirmasi_prediksi_terakhir(
     kebun_id: int,
+    hasil: PrediksiHitungOut,
     user: User = Depends(get_petani),
     db: Session = Depends(get_db),
 ):
     kebun = ambil_kebun_milik(db, user, kebun_id)
 
-    prediksi = db.scalar(
-        select(Prediksi)
-        .where(Prediksi.kebun_id == kebun.id)
-        .order_by(Prediksi.id.desc())
-    )
-
-    if prediksi is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            "Belum ada perkiraan panen yang tersimpan.",
-        )
-
-    if prediksi.tanggal_panen >= sekarang().astimezone(
+    tanggal_hari_ini = sekarang().astimezone(
         ZoneInfo("Asia/Makassar")
-    ).date():
+    ).date()
+
+    if hasil.status != "terlambat" or hasil.tanggal_panen >= tanggal_hari_ini:
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
             "Perkiraan panen belum melewati tanggal panen.",
         )
 
-    if not prediksi.konfirmasi_akhir:
-        prediksi.konfirmasi_akhir = True
-        db.commit()
-        db.refresh(prediksi)
+    daftar_prediksi = db.scalars(
+        select(Prediksi)
+        .where(Prediksi.kebun_id == kebun.id)
+        .order_by(Prediksi.id.desc())
+    ).all()
+
+    data = hasil.model_dump()
+
+    if daftar_prediksi:
+        prediksi = daftar_prediksi[0]
+
+        for kolom, nilai in data.items():
+            setattr(prediksi, kolom, nilai)
+
+        for duplikat in daftar_prediksi[1:]:
+            db.delete(duplikat)
+    else:
+        prediksi = Prediksi(kebun_id=kebun.id, **data)
+        db.add(prediksi)
+
+    prediksi.tanggal_hitung = sekarang()
+    prediksi.konfirmasi_akhir = True
+
+    db.commit()
+    db.refresh(prediksi)
 
     return prediksi
