@@ -205,14 +205,13 @@ class PrediksiHitungOut(BaseModel):
     sumber_cuaca: str
     catatan: list[str]
 
-
 class PrediksiOut(PrediksiHitungOut):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     kebun_id: int
     tanggal_hitung: datetime
-
+    konfirmasi_akhir: bool
 
 class CuacaHariIniOut(BaseModel):
     suhu: float | None = None

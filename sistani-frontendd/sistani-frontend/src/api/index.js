@@ -118,6 +118,8 @@ export const kebun = {
   ringkasan: (id) => minta(`/kebun/${id}/ringkasan`),
   hitungPrediksi: (id) => minta(`/kebun/${id}/prediksi`, { method: "POST" }),
   riwayatPrediksi: (id) => minta(`/kebun/${id}/prediksi`),
+  konfirmasiPanenTerakhir: (id) =>
+    minta(`/kebun/${id}/prediksi/konfirmasi-terakhir`, { method: "POST" }),
 };
 
 export const kerusakan = {

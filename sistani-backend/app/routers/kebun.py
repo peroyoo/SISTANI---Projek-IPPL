@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import get_petani
 from app.konstanta import SAYUR, TANAH
-from app.models import Kebun, LaporanKerusakan, User
+from app.models import Kebun, LaporanKerusakan, Prediksi, User
 from app.schemas import CuacaHariIniOut, KebunIn, KebunOut, KebunUbahIn, PesanOut, RingkasanKebunOut
 from app.services import cuaca, panen, wilayah
 
@@ -108,6 +108,15 @@ def ubah_kebun(kebun_id: int, data: KebunUbahIn, user: User = Depends(get_petani
     kebun = ambil_kebun_milik(db, user, kebun_id)
     lokasi_lama = kebun.lokasi
 
+    # Simpan data lama yang memengaruhi prediksi panen.
+    data_prediksi_lama = (
+        kebun.jenis_sayur,
+        kebun.jenis_tanah,
+        kebun.tanggal_tanam,
+        kebun.latitude,
+        kebun.longitude,
+    )
+
     perubahan = data.model_dump(exclude_unset=True, exclude={"latitude", "longitude"})
     for kolom, nilai in perubahan.items():
         if nilai is not None:
@@ -130,6 +139,23 @@ def ubah_kebun(kebun_id: int, data: KebunUbahIn, user: User = Depends(get_petani
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "Pilih kota/kabupaten dari daftar terlebih dahulu."
         )
+
+    # Reset konfirmasi hanya jika data yang memengaruhi prediksi berubah.
+    data_prediksi_baru = (
+        kebun.jenis_sayur,
+        kebun.jenis_tanah,
+        kebun.tanggal_tanam,
+        kebun.latitude,
+        kebun.longitude,
+    )
+
+    if data_prediksi_baru != data_prediksi_lama:
+        daftar_prediksi = db.scalars(
+            select(Prediksi).where(Prediksi.kebun_id == kebun.id)
+        ).all()
+
+        for prediksi in daftar_prediksi:
+            prediksi.konfirmasi_akhir = False
 
     db.commit()
     db.refresh(kebun)

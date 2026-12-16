@@ -14,6 +14,7 @@ from app import models  # noqa: F401  (memastikan semua tabel terdaftar)
 from app.config import get_settings
 from app.konstanta import SAYUR, TANAH, daftar_sayur_cnn_foto
 from app.routers import admin, auth, kebun, kerusakan, prediksi, premium
+from app.routers.premium import periksa_pembayaran_otomatis
 
 settings = get_settings()
 

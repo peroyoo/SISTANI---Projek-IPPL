@@ -1,5 +1,6 @@
 ﻿"""Prediksi waktu panen (gratis untuk semua petani)."""
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
+from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -14,10 +15,23 @@ from app.waktu import sekarang
 router = APIRouter(prefix="/kebun", tags=["Prediksi Panen"])
 
 
+
 @router.post("/{kebun_id}/prediksi", response_model=PrediksiOut, status_code=201,
              summary="Menghitung dan memperbarui perkiraan panen kebun")
 def hitung_prediksi(kebun_id: int, user: User = Depends(get_petani), db: Session = Depends(get_db)):
     kebun = ambil_kebun_milik(db, user, kebun_id)
+
+    daftar_prediksi = db.scalars(
+        select(Prediksi)
+        .where(Prediksi.kebun_id == kebun.id)
+        .order_by(Prediksi.id.desc())
+    ).all()
+
+    if daftar_prediksi and daftar_prediksi[0].konfirmasi_akhir:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Perkiraan panen sudah dikonfirmasi sebagai catatan akhir.",
+        )
 
     hasil = panen.hitung(
         kebun.jenis_sayur,
@@ -27,12 +41,6 @@ def hitung_prediksi(kebun_id: int, user: User = Depends(get_petani), db: Session
         kebun.longitude,
     )
     hasil.pop("cuaca_hari_ini")
-
-    daftar_prediksi = db.scalars(
-        select(Prediksi)
-        .where(Prediksi.kebun_id == kebun.id)
-        .order_by(Prediksi.id.desc())
-    ).all()
 
     if not daftar_prediksi:
         prediksi = Prediksi(kebun_id=kebun.id, **hasil)
@@ -53,6 +61,7 @@ def hitung_prediksi(kebun_id: int, user: User = Depends(get_petani), db: Session
     return prediksi
 
 
+
 @router.get("/{kebun_id}/prediksi", response_model=list[PrediksiOut],
             summary="Riwayat prediksi sebuah kebun")
 def riwayat_prediksi(kebun_id: int, user: User = Depends(get_petani), db: Session = Depends(get_db)):
@@ -63,3 +72,43 @@ def riwayat_prediksi(kebun_id: int, user: User = Depends(get_petani), db: Sessio
         .order_by(Prediksi.id.desc())
         .limit(30)
     ).all()
+
+
+@router.post(
+    "/{kebun_id}/prediksi/konfirmasi-terakhir",
+    response_model=PrediksiOut,
+    summary="Mengonfirmasi perkiraan panen terakhir sebagai catatan akhir",
+)
+def konfirmasi_prediksi_terakhir(
+    kebun_id: int,
+    user: User = Depends(get_petani),
+    db: Session = Depends(get_db),
+):
+    kebun = ambil_kebun_milik(db, user, kebun_id)
+
+    prediksi = db.scalar(
+        select(Prediksi)
+        .where(Prediksi.kebun_id == kebun.id)
+        .order_by(Prediksi.id.desc())
+    )
+
+    if prediksi is None:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            "Belum ada perkiraan panen yang tersimpan.",
+        )
+
+    if prediksi.tanggal_panen >= sekarang().astimezone(
+        ZoneInfo("Asia/Makassar")
+    ).date():
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "Perkiraan panen belum melewati tanggal panen.",
+        )
+
+    if not prediksi.konfirmasi_akhir:
+        prediksi.konfirmasi_akhir = True
+        db.commit()
+        db.refresh(prediksi)
+
+    return prediksi

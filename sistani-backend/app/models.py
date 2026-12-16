@@ -101,6 +101,7 @@ class Prediksi(Base):
     kelembapan_rata: Mapped[float] = mapped_column(Float)
     sumber_cuaca: Mapped[str] = mapped_column(String(20))  # "open-meteo" atau "default"
     catatan: Mapped[list] = mapped_column(JSON, default=list)
+    konfirmasi_akhir: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     kebun: Mapped["Kebun"] = relationship(back_populates="prediksi")
 

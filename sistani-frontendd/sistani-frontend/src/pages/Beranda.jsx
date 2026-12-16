@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { kebun } from "../api/index.js";
 import { useAuth } from "../context/Auth.jsx";
 import { Alert, Ikon, Judul, Kosong, Memuat, Portal, go, toast } from "../components/ui.jsx";
@@ -61,14 +61,35 @@ export default function Beranda() {
 
   const [pesanSimpan, setPesanSimpan] = useState({});
 
+
   const simpan = async () => {
     if (pilih == null) return;
-    if (st.ringkas?.[pilih]?.prediksi?.status === "terlambat") {
-      toast("Masa perkiraan panen kebun ini sudah lewat. Perkiraan tidak dapat disimpan kembali.", "galat");
-      return;
-    }
+
     setSibuk(true);
     try {
+      // Jika tanggal panen sudah lewat, konfirmasi perkiraan terakhir.
+      // Jangan menghitung ulang prediksi.
+      if (st.ringkas?.[pilih]?.prediksi?.status === "terlambat") {
+        const hasilKonfirmasi = await kebun.konfirmasiPanenTerakhir(pilih);
+
+        setSt((s) => ({
+          ...s,
+          tersimpan: {
+            ...s.tersimpan,
+            [pilih]: hasilKonfirmasi,
+          },
+        }));
+
+        setPesanSimpan((s) => ({
+          ...s,
+          [pilih]: "Perkiraan panen berhasil dikonfirmasi sebagai catatan akhir.",
+        }));
+
+        toast("Perkiraan panen berhasil dikonfirmasi.");
+        return;
+      }
+
+      // Perilaku penyimpanan biasa tetap dipertahankan.
       const sebelumnya = st.tersimpan?.[pilih];
       const hasilBaru = await kebun.hitungPrediksi(pilih);
 
@@ -96,6 +117,7 @@ export default function Beranda() {
         ringkas: { ...s.ringkas, [pilih]: ringkasanBaru },
         tersimpan: { ...s.tersimpan, [pilih]: riwayatBaru?.[0] || null },
       }));
+
       setPesanSimpan((s) => ({ ...s, [pilih]: pesan }));
       toast("Perkiraan berhasil diperbarui.");
     } catch (e) {
@@ -104,6 +126,7 @@ export default function Beranda() {
       setSibuk(false);
     }
   };
+
 
   const { daftar, ringkas } = st;
   const r = pilih != null ? ringkas[pilih] : null;
@@ -192,35 +215,47 @@ export default function Beranda() {
                   Perkiraan panen terakhir diperbarui {waktuWITA(st.tersimpan[pilih].tanggal_hitung)} WITA
                 </p>
               )}
-              {r.prediksi.status === "terlambat" && (
-                <div className="pesan waspada" style={{ marginTop: ".8rem" }}>
-                  Masa perkiraan panen kebun ini sudah lewat. Perkiraan tidak dapat disimpan kembali.
-                </div>
-              )}
-              <div className="aksi" style={{ marginTop: "1rem" }}>
-                <button
-                  className="btn primer kecil"
-                  onClick={simpan}
-                  disabled={sibuk || r.prediksi.status === "terlambat"}
-                >
-                  {sibuk
-                    ? "Menyimpan..."
+              {r.prediksi.status === "terlambat" &&
+            !st.tersimpan?.[pilih]?.konfirmasi_akhir && (
+              <div className="pesan waspada" style={{ marginTop: ".8rem" }}>
+                Masa perkiraan panen sudah lewat. Simpan perkiraan terakhir sebagai konfirmasi akhir.
+              </div>
+            )}
+
+          {st.tersimpan?.[pilih]?.konfirmasi_akhir && (
+            <div className="pesan info" style={{ marginTop: ".8rem" }}>
+              Perkiraan panen telah dikonfirmasi sebagai catatan akhir.
+            </div>
+          )}
+
+          <div className="aksi" style={{ marginTop: "1rem" }}>
+            {!st.tersimpan?.[pilih]?.konfirmasi_akhir && (
+              <button
+                className="btn primer kecil"
+                onClick={simpan}
+                disabled={sibuk}
+              >
+                {sibuk
+                  ? "Menyimpan..."
+                  : r.prediksi.status === "terlambat"
+                    ? "Simpan perkiraan ke riwayat"
                     : st.tersimpan?.[pilih]
                       ? "Perbarui perkiraan ke riwayat"
                       : "Simpan perkiraan ke riwayat"}
-                </button>
-                
-                <button
-                  className="btn sekunder kecil"
-                  onClick={() => {
-                    sessionStorage.setItem("sistani_riwayat_kebun", String(k.id));
-                    go("/riwayat");
-                  }}
-                >
-                  Lihat riwayat
-                </button>
+              </button>
+            )}
+
+            <button
+              className="btn sekunder kecil"
+              onClick={() => {
+                sessionStorage.setItem("sistani_riwayat_kebun", String(k.id));
+                go("/riwayat");
+              }}
+            >
+              Lihat riwayat
+            </button>
+          </div>
               </div>
-            </div>
           )}
         </>
       )}
